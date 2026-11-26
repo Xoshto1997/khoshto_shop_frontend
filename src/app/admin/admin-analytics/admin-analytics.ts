@@ -1,6 +1,7 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
 
@@ -13,7 +14,8 @@ import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
   templateUrl: './admin-analytics.html'
 })
 export class AdminAnalytics implements OnInit {
-  private http = inject(HttpClient);
+  private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
 
   stats = signal<DashboardStats | null>(null);
   isLoading = signal<boolean>(true);
@@ -71,6 +73,7 @@ export class AdminAnalytics implements OnInit {
 
   fetchAnalytics(): void {
     this.http.get<DashboardStats>('https://3dstudio.ge/api/admin/analytics/dashboard')
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
           this.stats.set(data);

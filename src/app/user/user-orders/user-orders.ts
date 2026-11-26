@@ -1,5 +1,6 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { OrderService } from '../../core/services/order-service';
 import { AuthService } from '../../core/services/auth';
 import { Order } from '../../models/order.model';
@@ -11,6 +12,7 @@ import { Order } from '../../models/order.model';
   styleUrl: './user-orders.css'
 })
 export class UserOrdersComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly orderService = inject(OrderService);
   private readonly authService = inject(AuthService); 
 
@@ -28,7 +30,7 @@ export class UserOrdersComponent implements OnInit {
 
   public fetchUserOrders(email: string): void {
     this.isLoading.set(true);
-    this.orderService.getOrdersByUserEmail(email).subscribe({
+    this.orderService.getOrdersByUserEmail(email).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (orders: Order[]) => {
         this.myOrders.set(orders || []);
         this.isLoading.set(false);

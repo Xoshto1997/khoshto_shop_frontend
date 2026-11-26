@@ -116,19 +116,64 @@
     <p class="text-amber-200/60 text-xs sm:text-sm font-medium">ექსკლუზიური 3D ნაკეთობები</p>
   </div>
 
+  <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-8 rounded-2xl border border-amber-900/40 bg-zinc-950/70 p-4">
+    <div class="relative sm:col-span-2 lg:col-span-1">
+      <label for="product-search" class="sr-only">პროდუქტის ძიება</label>
+      <input
+        id="product-search"
+        [(ngModel)]="searchQuery"
+        (ngModelChange)="onSearchChange()"
+        type="search"
+        placeholder="პროდუქტის ძიება..."
+        class="w-full rounded-xl border border-zinc-700 bg-black px-4 py-3 pr-10 text-sm text-white outline-none focus:border-amber-500">
+      @if (searchQuery) {
+        <button type="button" (click)="clearSearch()" aria-label="ძიების გასუფთავება" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white">×</button>
+      }
+    </div>
+    <label class="sr-only" for="type-filter">პროდუქტის ტიპი</label>
+    <select id="type-filter" [(ngModel)]="selectedProductType" (ngModelChange)="onSearchChange()" class="rounded-xl border border-zinc-700 bg-black px-3 py-3 text-sm text-zinc-200">
+      <option value="">ყველა</option>
+      @for (type of productTypes; track type) {
+        <option [value]="type">{{ productTypeLabels[type] }}</option>
+      }
+    </select>
+    <label class="sr-only" for="category-filter">კატეგორია</label>
+    <select id="category-filter" [(ngModel)]="selectedCategory" (ngModelChange)="onSearchChange()" class="rounded-xl border border-zinc-700 bg-black px-3 py-3 text-sm text-zinc-200">
+      <option value="">ყველა კატეგორია</option>
+      @for (category of availableCategories; track category) {
+        <option [value]="category">{{ category }}</option>
+      }
+    </select>
+    <label class="sr-only" for="color-filter">ფერი</label>
+    <select id="color-filter" [(ngModel)]="selectedColor" (ngModelChange)="onSearchChange()" class="rounded-xl border border-zinc-700 bg-black px-3 py-3 text-sm text-zinc-200">
+      <option value="">ყველა ფერი</option>
+      @for (color of availableColors; track color) {
+        <option [value]="color">{{ color }}</option>
+      }
+    </select>
+    <button type="button" (click)="resetFilters()" class="sm:col-span-2 lg:col-span-4 justify-self-start rounded-lg px-3 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/10">
+      ფილტრების გასუფთავება
+    </button>
+  </section>
+
   <!-- PRODUCT GRID -->
   <div class="w-full">
-    @if (products().length === 0) {
+    @if (isLoading()) {
+      <div role="status" class="flex items-center justify-center gap-3 py-16 text-amber-200/70">
+        <span class="h-6 w-6 animate-spin rounded-full border-2 border-amber-900 border-t-amber-400"></span>
+        <span>პროდუქტები იტვირთება...</span>
+      </div>
+    } @else if (errorMessage()) {
+      <div role="alert" class="text-center py-12 text-rose-300">{{ errorMessage() }}</div>
+    } @else if (products().length === 0) {
       <div class="text-center py-20 bg-zinc-950/80 backdrop-blur-md rounded-3xl border border-amber-900/40 shadow-xl flex flex-col items-center justify-center p-8 max-w-xl mx-auto">
         <div class="w-16 h-16 bg-[#0a0803] border border-amber-900/60 rounded-2xl flex items-center justify-center text-amber-400 mb-4 shadow-inner">
           <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/>
           </svg>
         </div>
-        <h3 class="text-lg font-bold text-white mb-1">საწყობი ცარიელია</h3>
-        <p class="text-amber-200/60 font-medium text-xs sm:text-sm leading-relaxed max-w-sm">
-          პროდუქტების მოძიება დროებით ვერ მოხერხდა
-        </p>
+        <h3 class="text-lg font-bold text-white mb-1">პროდუქტები ვერ მოიძებნა</h3>
+        <p class="text-amber-200/60 font-medium text-xs sm:text-sm leading-relaxed max-w-sm">შეცვალეთ ძიების სიტყვა ან გაასუფთავეთ ფილტრები.</p>
       </div>
     } @else {
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
@@ -154,19 +199,19 @@
 
           <!-- გვერდების ციფრები: 1, 2, 3... -->
           <div class="flex items-center gap-1.5 mx-2">
-            @for (page of [].constructor(totalPages()); let i = $index; track i) {
+            @for (pageIndex of pageNumbers(); track pageIndex) {
               <button 
                 type="button"
-                (click)="onPageChange(i)"
-                [class.bg-amber-500]="i === currentPage()"
-                [class.text-black]="i === currentPage()"
-                [class.font-black]="i === currentPage()"
-                [class.border-amber-400]="i === currentPage()"
-                [class.bg-black\/60]="i !== currentPage()"
-                [class.text-zinc-300]="i !== currentPage()"
-                [class.border-amber-900\/40]="i !== currentPage()"
+                (click)="onPageChange(pageIndex)"
+                [class.bg-amber-500]="pageIndex === currentPage()"
+                [class.text-black]="pageIndex === currentPage()"
+                [class.font-black]="pageIndex === currentPage()"
+                [class.border-amber-400]="pageIndex === currentPage()"
+                [class.bg-black\/60]="pageIndex !== currentPage()"
+                [class.text-zinc-300]="pageIndex !== currentPage()"
+                [class.border-amber-900\/40]="pageIndex !== currentPage()"
                 class="w-9 h-9 rounded-xl text-xs border hover:border-amber-500/60 transition-all flex items-center justify-center">
-                {{ i + 1 }}
+                {{ pageIndex + 1 }}
               </button>
             }
           </div>

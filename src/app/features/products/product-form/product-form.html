@@ -1,118 +1,169 @@
-<div class="max-w-xl mx-auto mt-12 mb-16 p-8 sm:p-10 bg-zinc-900/80 backdrop-blur-xl rounded-[32px] shadow-2xl border border-zinc-800/80 text-zinc-100 relative overflow-hidden">
-  
-  <!-- Amber/Gold glow effect -->
-  <div class="absolute w-72 h-72 bg-amber-900/20 rounded-full blur-3xl -top-10 -right-10 pointer-events-none"></div>
+<main class="max-w-3xl mx-auto my-10 px-4">
+  <section class="p-6 sm:p-9 bg-zinc-900/90 rounded-3xl border border-amber-900/50 text-zinc-100 shadow-2xl">
+    <a routerLink="/" class="text-sm text-zinc-400 hover:text-amber-400">← უკან დაბრუნება</a>
+    <p class="mt-5 text-xs uppercase tracking-widest font-bold text-amber-400">Creator Panel</p>
+    <h1 class="mt-1 mb-7 text-2xl font-black">
+      {{ productId === null ? 'ახალი პროდუქტის დამატება' : 'პროდუქტის რედაქტირება' }}
+    </h1>
 
-  <div class="mb-8 relative z-10">
-    <a routerLink="/" class="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-400 hover:text-amber-400 transition-colors duration-200 group">
-      <svg class="w-4 h-4 transform group-hover:-translate-x-1 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
-      </svg>
-      <span>უკან დაბრუნება</span>
-    </a>
-    
-    <div class="mt-4 flex items-center gap-2">
-      <span class="text-[10px] uppercase tracking-widest font-extrabold text-amber-400 bg-amber-950/50 px-2.5 py-0.5 rounded border border-amber-800/30">Creator Panel</span>
-    </div>
-    <h2 class="text-2xl font-black text-white tracking-tight mt-1">
-      {{ productId === null ? 'ახალი პროდუქტის დამატება' : 'პროდუქტის განახლება' }}
-    </h2>
-  </div>
-
-  <form [formGroup]="productForm" (ngSubmit)="onSubmit()" class="space-y-6 relative z-10">
-    
-    <div>
-      <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-2 px-1">პროდუქტის სახელი</label>
-      <input type="text" formControlName="productName" 
-             class="w-full px-4 py-3.5 rounded-2xl border border-zinc-800 bg-zinc-950/90 text-zinc-100 placeholder-zinc-500 text-sm font-medium focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all duration-200" 
-             placeholder="მაგ: 3D Cyber Helm v1"/>
-      @if (productForm.get('productName')?.touched && productForm.get('productName')?.invalid) {
-        <p class="text-amber-400 text-xs mt-2 px-1 font-semibold">სახელი სავალდებულოა (მინ. 3 სიმბოლო)</p>
-      }
-    </div>
-
-    <div>
-      <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-2 px-1">ფასი (₾)</label>
-      <input type="number" formControlName="price" 
-             class="w-full px-4 py-3.5 rounded-2xl border border-zinc-800 bg-zinc-950/90 text-zinc-100 font-mono placeholder-zinc-500 text-sm font-medium focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all duration-200" 
-             placeholder="0.00"/>
-      @if (productForm.get('price')?.touched && productForm.get('price')?.invalid) {
-        <p class="text-amber-400 text-xs mt-2 px-1 font-semibold">ფასი უნდა იყოს 0-ზე მეტი</p>
-      }
-    </div>
-
-    <div>
-      <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-2 px-1">აღწერა</label>
-      <textarea formControlName="description" rows="3" 
-                class="w-full px-4 py-3.5 rounded-2xl border border-zinc-800 bg-zinc-950/90 text-zinc-100 placeholder-zinc-500 text-sm font-medium focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all duration-200 resize-none" 
-                placeholder="მოკლე ინფორმაცია 3D მოდელზე..."></textarea>
-    </div>
-
-    <hr class="border-zinc-800/80 my-2"/>
-
-    <div>
-      <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-2 px-1">
-        მთავარი ქავერ ფოტო <span class="text-amber-400">*</span>
-      </label>
-      
-      <div class="border-2 border-dashed border-zinc-800 rounded-2xl p-5 text-center hover:border-amber-600/60 hover:bg-amber-950/20 transition-all duration-300 relative bg-zinc-950/50 group/upload">
-        <label class="cursor-pointer block">
-          <div class="w-10 h-10 bg-zinc-900 border border-zinc-800 rounded-xl flex items-center justify-center mx-auto mb-2 text-zinc-400 group-hover/upload:text-amber-400 transition-all duration-300">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-            </svg>
-          </div>
-          <span class="text-xs font-bold text-zinc-400 group-hover/upload:text-amber-400 transition-colors">
-            {{ existingCoverImage && !coverFile ? 'შეინარჩუნეთ ან შეცვალეთ მთავარი ფოტო' : 'აირჩიეთ მთავარი ფოტო' }}
-          </span>
-          <input type="file" (change)="onCoverSelected($event)" class="hidden" accept="image/*"/>
-        </label>
-
-        @if (existingCoverImage && !coverFile) {
-          <img [src]="existingCoverImage" alt="მიმდინარე პროდუქტის ფოტო" class="h-20 w-20 object-cover rounded-lg mx-auto mt-3" />
-        }
-        
-        @if (coverFile) {
-          <div class="inline-flex items-center gap-2 bg-amber-950/50 border border-amber-800/40 text-amber-300 text-[11px] font-bold px-3 py-1.5 rounded-xl mt-3">
-            <span class="truncate max-w-[200px]">{{ coverFile.name }}</span>
-          </div>
-        }
-      </div>
-    </div>
-
-    <div>
-      <div class="flex justify-between items-center mb-2 px-1">
-        <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-          დამატებითი ფოტოები კარუსელისთვის
-        </label>
-        <span class="text-xs font-extrabold text-amber-400">{{ carouselFiles.length }}/3</span>
-      </div>
-
-      @if (carouselFiles.length > 0) {
-        <div class="space-y-2 mb-3">
-          @for (file of carouselFiles; track $index) {
-            <div class="flex justify-between items-center bg-zinc-950/80 border border-zinc-800 px-3 py-2 rounded-xl text-xs">
-              <span class="text-zinc-300 font-medium truncate max-w-[250px]">{{ file.name }}</span>
-              <button type="button" (click)="removeCarouselFile($index)" class="text-amber-400 hover:text-amber-300 font-bold px-2 py-0.5 rounded-md hover:bg-amber-500/10 transition">
-                ✕
-              </button>
-            </div>
+    <form [formGroup]="productForm" (ngSubmit)="onSubmit()" class="space-y-7" novalidate>
+      <section class="space-y-4">
+        <h2 class="text-sm font-bold text-amber-200">ძირითადი ინფორმაცია</h2>
+        <div>
+          <label for="productName" class="block text-xs text-zinc-400 mb-1">პროდუქტის სახელი *</label>
+          <input id="productName" formControlName="productName" type="text" class="w-full rounded-xl bg-black border border-zinc-700 px-4 py-3 focus:border-amber-500 outline-none">
+          @if (productForm.controls.productName.touched && productForm.controls.productName.invalid) {
+            <p class="text-rose-400 text-xs mt-1">სახელი სავალდებულოა და უნდა შეიცავდეს მინიმუმ 3 სიმბოლოს.</p>
           }
         </div>
-      }
-
-      @if (carouselFiles.length < 3) {
-        <label class="cursor-pointer flex items-center justify-center gap-2 py-3 bg-zinc-950/50 border border-zinc-800 hover:border-amber-600/60 rounded-xl text-xs font-bold text-zinc-400 hover:text-amber-400 transition">
-          <span>+ დაამატე კარუსელის ფოტო</span>
-          <input type="file" (change)="onCarouselSelected($event)" class="hidden" accept="image/*" multiple/>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label for="price" class="block text-xs text-zinc-400 mb-1">ფასი (₾) *</label>
+            <input id="price" formControlName="price" type="number" min="0.01" step="0.01" class="w-full rounded-xl bg-black border border-zinc-700 px-4 py-3 focus:border-amber-500 outline-none">
+            @if (productForm.controls.price.touched && productForm.controls.price.invalid) {
+              <p class="text-rose-400 text-xs mt-1">ფასი უნდა იყოს 0-ზე მეტი.</p>
+            }
+          </div>
+          <div>
+            <label for="category" class="block text-xs text-zinc-400 mb-1">კატეგორია</label>
+            <input id="category" formControlName="category" type="text" class="w-full rounded-xl bg-black border border-zinc-700 px-4 py-3 focus:border-amber-500 outline-none">
+          </div>
+        </div>
+        <div>
+          <label for="description" class="block text-xs text-zinc-400 mb-1">აღწერა</label>
+          <textarea id="description" formControlName="description" rows="4" class="w-full rounded-xl bg-black border border-zinc-700 px-4 py-3 focus:border-amber-500 outline-none"></textarea>
+          @if (productForm.controls.description.touched && productForm.controls.description.invalid) {
+            <p class="text-rose-400 text-xs mt-1">აღწერა არ უნდა აღემატებოდეს 500 სიმბოლოს.</p>
+          }
+        </div>
+        <label class="inline-flex items-center gap-2 text-sm text-zinc-300">
+          <input formControlName="active" type="checkbox" class="accent-amber-500">
+          პროდუქტი აქტიურია
         </label>
-      }
-    </div>
+      </section>
 
-        <button type="submit" 
-          [disabled]="productForm.invalid || (productId === null && !coverFile)" 
-            class="w-full bg-gradient-to-r from-amber-600 via-amber-700 to-amber-800 hover:from-amber-500 hover:to-amber-700 text-white font-black py-4 px-4 rounded-2xl shadow-lg shadow-amber-950/50 transition-all duration-300 text-sm flex justify-center items-center gap-2 active:scale-[0.98] mt-4 border border-amber-500/40 disabled:bg-zinc-800 disabled:from-zinc-800 disabled:to-zinc-800 disabled:text-zinc-600 disabled:border-transparent disabled:shadow-none cursor-pointer disabled:cursor-not-allowed">
-      <span>{{ productId === null ? 'პროდუქტის შენახვა' : 'ცვლილებების შენახვა' }}</span>
-    </button>
-  </form>
-</div>
+      <section>
+        <h2 class="text-sm font-bold text-amber-200 mb-3">პროდუქტის ტიპები</h2>
+        <div class="grid sm:grid-cols-2 gap-2">
+          @for (type of productTypes; track type) {
+            <label class="flex items-center gap-2 rounded-xl bg-black/70 border border-zinc-800 p-3 text-sm">
+              <input
+                type="checkbox"
+                [checked]="selectedProductTypes.includes(type)"
+                (change)="toggleProductType(type, isChecked($event))"
+                class="accent-amber-500">
+              {{ productTypeLabels[type] }}
+            </label>
+          }
+        </div>
+      </section>
+
+      <section>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-amber-200">ფერების ვარიანტები</h2>
+          <button type="button" (click)="addColorVariant()" class="text-sm font-bold text-amber-400 hover:text-amber-300">+ ფერის დამატება</button>
+        </div>
+        <div class="space-y-3">
+          @for (variant of colorVariants; track $index; let i = $index) {
+            <div class="grid sm:grid-cols-[1fr_150px_auto] gap-3 items-start rounded-2xl border border-zinc-800 bg-black/50 p-4">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">ფერის სახელი</label>
+                <input
+                  type="text"
+                  [value]="variant.colorName"
+                  (input)="updateColorVariant(i, 'colorName', inputValue($event))"
+                  class="w-full rounded-lg bg-zinc-950 border border-zinc-700 px-3 py-2 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">ფერი (#RRGGBB)</label>
+                <div class="flex gap-2">
+                  <input type="color" [value]="variant.hexCode" (input)="updateColorVariant(i, 'hexCode', inputValue($event))" class="h-10 w-11 rounded border border-zinc-700 bg-zinc-950">
+                  <input
+                    type="text"
+                    [value]="variant.hexCode"
+                    (input)="updateColorVariant(i, 'hexCode', inputValue($event))"
+                    maxlength="7"
+                    placeholder="#000000"
+                    class="min-w-0 w-full rounded-lg bg-zinc-950 border border-zinc-700 px-2 py-2 text-xs">
+                </div>
+              </div>
+              <button type="button" (click)="removeColorVariant(i)" class="justify-self-end text-rose-400 text-sm hover:text-rose-300">წაშლა</button>
+
+              <div class="sm:col-span-3 flex flex-wrap items-center gap-3">
+                @if (variant.previewUrl) {
+                  <img [src]="variant.previewUrl" [alt]="variant.colorName || 'ფერის ფოტო'" class="w-16 h-16 object-cover rounded-lg border border-zinc-700">
+                }
+                <label class="cursor-pointer rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-300 hover:border-amber-500">
+                  {{ variant.imageFile ? 'ფოტოს შეცვლა' : 'ფერის ფოტოს არჩევა (არასავალდებულო)' }}
+                  <input type="file" accept="image/*" (change)="onColorImageSelected($event, i)" class="hidden">
+                </label>
+                @if (hasSubmitted && isColorVariantInvalid(variant)) {
+                  <span class="text-xs text-rose-400">მიუთითეთ ფერის სახელი და სწორი #RRGGBB ფერი.</span>
+                }
+              </div>
+            </div>
+          } @empty {
+            <p class="text-xs text-zinc-500">ფერების ვარიანტები დამატებული არ არის.</p>
+          }
+        </div>
+      </section>
+
+      <section class="space-y-4">
+        <h2 class="text-sm font-bold text-amber-200">პროდუქტის ფოტოები</h2>
+        <div class="rounded-2xl border border-zinc-800 bg-black/50 p-4">
+          <p class="text-xs text-zinc-400 mb-3">მთავარი ფოტო</p>
+          @if (coverPreviewUrl || existingCoverImage) {
+            <img [src]="coverPreviewUrl || existingCoverImage" alt="მთავარი პროდუქტის ფოტო" class="w-28 h-28 object-cover rounded-xl mb-3">
+          }
+          <div class="flex flex-wrap gap-3 items-center">
+            <label class="cursor-pointer rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-300 hover:border-amber-500">
+              {{ existingCoverImage || coverFile ? 'მთავარი ფოტოს შეცვლა' : 'მთავარი ფოტოს არჩევა' }}
+              <input type="file" accept="image/*" (change)="onCoverSelected($event)" class="hidden">
+            </label>
+            @if (coverFile) {
+              <span class="text-xs text-zinc-400">{{ coverFile.name }}</span>
+              <button type="button" (click)="removeCoverFile()" class="text-xs text-rose-400">არჩევის გაუქმება</button>
+            }
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-zinc-800 bg-black/50 p-4">
+          <div class="flex justify-between items-center mb-3">
+            <p class="text-xs text-zinc-400">კარუსელის ფოტოები (შეზღუდვის გარეშე)</p>
+            <label class="cursor-pointer rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-300 hover:border-amber-500">
+              + ფოტოების დამატება
+              <input type="file" accept="image/*" multiple (change)="onCarouselSelected($event)" class="hidden">
+            </label>
+          </div>
+          @if (existingCarouselImages.length || carouselFiles.length) {
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              @for (image of existingCarouselImages; track image) {
+                <img [src]="image" alt="არსებული კარუსელის ფოტო" class="w-full h-24 object-cover rounded-lg">
+              }
+              @for (file of carouselFiles; track $index; let i = $index) {
+                <div class="rounded-lg bg-zinc-900 p-2">
+                  <img [src]="carouselPreviewUrls[i]" [alt]="file.name" class="w-full h-20 object-cover rounded-md">
+                  <p class="mt-1 text-[10px] text-zinc-300 truncate">{{ file.name }}</p>
+                  <button type="button" (click)="removeCarouselFile(i)" class="text-xs text-rose-400 mt-1">წაშლა</button>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="text-xs text-zinc-500">კარუსელის ფოტოები დამატებული არ არის.</p>
+          }
+        </div>
+      </section>
+
+      @if (submitError()) {
+        <p role="alert" class="rounded-xl border border-rose-800 bg-rose-950/40 p-3 text-sm text-rose-300">{{ submitError() }}</p>
+      }
+
+      <button
+        type="submit"
+        [disabled]="isSaving() || isLoadingProduct()"
+        class="w-full rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 py-3 font-black text-zinc-950">
+        {{ isLoadingProduct() ? 'იტვირთება...' : (isSaving() ? 'ინახება...' : (productId === null ? 'პროდუქტის შენახვა' : 'ცვლილებების შენახვა')) }}
+      </button>
+    </form>
+  </section>
+</main>

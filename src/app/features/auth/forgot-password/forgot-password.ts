@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-forgot-password',
@@ -11,6 +12,7 @@ import { RouterModule } from '@angular/router';
 })
 export class ForgotPassword {
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
 
   public readonly successMessage = signal<string | null>(null);
@@ -35,7 +37,7 @@ export class ForgotPassword {
 
     const emailAddress = this.forgotForm.value.email as string;
 
-    this.authService.forgotPassword(emailAddress).subscribe({
+    this.authService.forgotPassword(emailAddress).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.successMessage.set('აღდგენის ინსტრუქცია გაიგზავნა თქვენს ელ. ფოსტაზე!');
         this.isLoading.set(false);

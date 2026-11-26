@@ -41,13 +41,13 @@
         }
       </div>
 
-      @if (product()?.carouselImages?.length) {
+      @if (galleryImages().length > 1) {
         <div class="flex gap-3 overflow-x-auto pb-2 scrollbar-thin">
-          @for (img of product()!.carouselImages; track $index) {
+          @for (img of galleryImages(); track img) {
             <button (click)="updateCoverImage(img)" 
                     type="button"
                     class="w-20 h-20 rounded-2xl bg-black border overflow-hidden flex-shrink-0 p-2 transition-all duration-200 cursor-pointer"
-                    [class]="product()?.coverImage === img ? 'border-amber-500 ring-2 ring-amber-500/30' : 'border-amber-900/30 hover:border-amber-700'">
+                    [class]="primaryImage() === img ? 'border-amber-500 ring-2 ring-amber-500/30' : 'border-amber-900/30 hover:border-amber-700'">
               <img [src]="img" 
               class="w-full h-full object-contain" 
               [alt]="product()?.productName" 
@@ -103,6 +103,50 @@
           {{ product()?.description || 'ამ პროდუქტზე დეტალური ინფორმაცია ჯერ არ არის დამატებული. ჩვენი გუნდი მუშაობს მონაცემების განახლებაზე.' }}
         </p>
       </div>
+
+      @if (product()?.colorVariants?.length) {
+        <section class="mb-6">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-bold text-amber-200/70 uppercase tracking-wider">ფერი</h3>
+            @if (selectedColorVariant(); as selectedColor) {
+              <span class="text-sm text-zinc-200">Color: {{ selectedColor.colorName }}</span>
+            }
+          </div>
+          <div class="flex flex-wrap gap-3">
+            @for (variant of product()!.colorVariants; track variant.colorName) {
+              <button
+                type="button"
+                (click)="selectColorVariant(variant)"
+                [attr.aria-label]="variant.colorName"
+                [attr.aria-pressed]="selectedColorVariant()?.colorName === variant.colorName"
+                [title]="variant.colorName"
+                [style.backgroundColor]="variant.hexCode"
+                [class.ring-2]="selectedColorVariant()?.colorName === variant.colorName"
+                [class.ring-amber-300]="selectedColorVariant()?.colorName === variant.colorName"
+                class="h-9 w-9 rounded-full border border-white/50 shadow-md transition-transform hover:scale-110">
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      @if (product()?.productTypes?.length) {
+        <section class="mb-6">
+          <h3 class="text-xs font-bold text-amber-200/70 uppercase tracking-wider mb-3">აირჩიეთ ტიპი</h3>
+          <div class="flex flex-wrap gap-2">
+            @for (type of product()!.productTypes; track type) {
+              <button
+                type="button"
+                (click)="selectProductType(type)"
+                [attr.aria-pressed]="selectedProductType() === type"
+                [class]="selectedProductType() === type ? 'border-amber-400 bg-amber-500 text-zinc-950' : 'border-amber-900/50 bg-black text-amber-100 hover:border-amber-600'"
+                class="rounded-xl border px-3 py-2 text-xs font-bold transition-colors">
+                {{ productTypeLabels[type] }}
+              </button>
+            }
+          </div>
+        </section>
+      }
 
       <div class="mt-auto pt-6 border-t border-amber-900/40 flex gap-4">
         <button (click)="addToCart()"

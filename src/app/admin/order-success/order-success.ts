@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastService } from '../../core/services/toast';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
 
@@ -11,18 +12,20 @@ import { ToastService } from '../../core/services/toast';
 })
 export class OrderSuccess implements OnInit {
   private readonly toastService = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   orderId = signal<string | null>(null);
   paymentMethod = signal<string>('BANK_TRANSFER');
 
-  constructor(private route: ActivatedRoute) {}
-
   ngOnInit(): void {
-    this.route.queryParams.subscribe(params => {
-      this.orderId.set(params['orderId'] || '101');
-      if (params['method']) {
-        this.paymentMethod.set(params['method']);
-      }
-    });
+    this.route.queryParams
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        this.orderId.set(params['orderId'] || '101');
+        if (params['method']) {
+          this.paymentMethod.set(params['method']);
+        }
+      });
   }
 
   async copyToClipboard(text: string): Promise<void> {

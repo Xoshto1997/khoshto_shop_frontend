@@ -1,6 +1,7 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { OrderService } from '../../core/services/order-service';
 import { AdminOrderResponse, ManualOrderData, Order, OrderStatus } from '../../models/order.model';
 import { CurrencyService } from '../../core/services/currency-service';
@@ -12,9 +13,21 @@ import { ToastService } from '../../core/services/toast';
   templateUrl: './admin-orders.html',
 })
 export class AdminOrders implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly orderService = inject(OrderService);
   public readonly currencyService = inject(CurrencyService);
   private readonly toastService = inject(ToastService);
+  private readonly printTimers = new Set<number>();
+  private readonly printFrames = new Set<HTMLIFrameElement>();
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.printTimers.forEach((timerId) => window.clearTimeout(timerId));
+      this.printFrames.forEach((frame) => frame.remove());
+      this.printTimers.clear();
+      this.printFrames.clear();
+    });
+  }
 
   public readonly orders = signal<AdminOrderResponse[]>([]);
   public readonly isLoading = signal<boolean>(false);
@@ -95,7 +108,7 @@ export class AdminOrders implements OnInit {
 
   public loadAllOrders(): void {
     this.isLoading.set(true);
-    this.orderService.getAllOrders().subscribe({
+    this.orderService.getAllOrders().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data: AdminOrderResponse[]) => {
         this.orders.set(data || []);
         this.isLoading.set(false);
@@ -134,7 +147,7 @@ export class AdminOrders implements OnInit {
     const selectElement = event.target as HTMLSelectElement;
     const newStatus = selectElement.value as OrderStatus;
 
-    this.orderService.updateOrderStatus(orderId, newStatus).subscribe({
+    this.orderService.updateOrderStatus(orderId, newStatus).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.orders.update((ordersList) =>
           ordersList.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)),
@@ -183,10 +196,11 @@ export class AdminOrders implements OnInit {
     iframe.style.border = '0';
 
     document.body.appendChild(iframe);
+    this.printFrames.add(iframe);
 
     const doc = iframe.contentWindow?.document;
     if (!doc) {
-      document.body.removeChild(iframe);
+      this.removePrintFrame(iframe);
       return;
     }
 
@@ -292,13 +306,13 @@ export class AdminOrders implements OnInit {
     doc.write(invoiceHtml);
     doc.close();
 
-    setTimeout(() => {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-
-      setTimeout(() => {
-        document.body.removeChild(iframe);
-      }, 1000);
+    this.schedulePrintTask(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } finally {
+        this.schedulePrintTask(() => this.removePrintFrame(iframe), 1000);
+      }
     }, 250);
   }
 
@@ -341,7 +355,7 @@ export class AdminOrders implements OnInit {
       return;
     }
 
-    this.orderService.createManualOrder(currentData).subscribe({
+    this.orderService.createManualOrder(currentData).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (createdOrder: Order) => {
         this.closeCreateModal();
         this.loadAllOrders();
@@ -354,5 +368,19 @@ export class AdminOrders implements OnInit {
         this.toastService.show('ინვოისის შექმნა ვერ მოხერხდა.', 'danger');
       },
     });
+  }
+
+  private schedulePrintTask(task: () => void, delayMs: number): void {
+    let timerId: number;
+    timerId = window.setTimeout(() => {
+      this.printTimers.delete(timerId);
+      task();
+    }, delayMs);
+    this.printTimers.add(timerId);
+  }
+
+  private removePrintFrame(frame: HTMLIFrameElement): void {
+    this.printFrames.delete(frame);
+    frame.remove();
   }
 }

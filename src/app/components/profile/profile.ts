@@ -1,7 +1,8 @@
-import { Component, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth'; 
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-profile',
@@ -10,6 +11,8 @@ import { AuthService } from '../../core/services/auth';
   templateUrl: './profile.html'
 })
 export class Profile {
+  private readonly authService = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
 
   // პაროლის ველები
   passwordData = {
@@ -25,8 +28,6 @@ export class Profile {
   showCurrentPassword = signal<boolean>(false);
   showNewPassword = signal<boolean>(false);
   showConfirmPassword = signal<boolean>(false);
-
-  constructor(private authService: AuthService) {}
 
   onChangePassword(): void {
     this.errorMessage.set(null);
@@ -54,7 +55,7 @@ export class Profile {
     this.authService.changePassword({
       currentPassword: this.passwordData.currentPassword,
       newPassword: this.passwordData.newPassword
-    }).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         this.isSubmitting.set(false);
         this.successMessage.set('პაროლი წარმატებით შეიცვალა!');

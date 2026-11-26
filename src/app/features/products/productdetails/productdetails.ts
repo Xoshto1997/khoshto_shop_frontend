@@ -1,11 +1,17 @@
 import { Component, inject, signal, model, OnInit, WritableSignal, computed, DestroyRef } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ProductService } from '../../../core/services/product';
+import { AuthService } from '../../../core/services/auth';
 import { ReviewService } from '../../../core/services/review-service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CartService } from '../../../core/services/cart-service';
-import { Product } from '../../../models/product.model';
+import {
+  ColorVariant,
+  Product,
+  ProductType,
+  PRODUCT_TYPE_LABELS,
+} from '../../../models/product.model';
 import { Review } from '../../../models/review.model';
 import { CurrencyService } from '../../../core/services/currency-service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -23,6 +29,7 @@ export class ProductDetails implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly productService = inject(ProductService);
+  private readonly authService = inject(AuthService);
   private readonly reviewService = inject(ReviewService);
   private readonly cartService = inject(CartService);
   private readonly toastService = inject(ToastService);
@@ -33,6 +40,10 @@ export class ProductDetails implements OnInit {
   public readonly product: WritableSignal<Product | null> = signal<Product | null>(null);
   public readonly isLoadingProduct = signal<boolean>(true);
   public readonly activeModalImage = signal<string | null>(null);
+  public readonly selectedImage = signal<string | null>(null);
+  public readonly selectedColorVariant = signal<ColorVariant | null>(null);
+  public readonly selectedProductType = signal<ProductType | null>(null);
+  public readonly productTypeLabels = PRODUCT_TYPE_LABELS;
 
   public readonly reviews = signal<Review[]>([]);
   public readonly isSubmittingReview = signal<boolean>(false);
@@ -42,6 +53,11 @@ export class ProductDetails implements OnInit {
   public hoverRating = signal<number>(0);
 
   public readonly starsArray = [1, 2, 3, 4, 5];
+  public readonly galleryImages = computed(() => {
+    const product = this.product();
+    if (!product) return [];
+    return [...new Set([product.coverImage, ...product.carouselImages].filter((image): image is string => !!image))];
+  });
 
   public readonly averageRating = computed(() => {
     const list = this.reviews();
@@ -51,21 +67,19 @@ export class ProductDetails implements OnInit {
   });
 
   public readonly primaryImage = computed(() => {
-    const prod = this.product();
-    if (!prod) return null;
-    if (prod.coverImage) return prod.coverImage;
-    if (prod.imageData) return `data:image/jpeg;base64,${prod.imageData}`;
-    return null;
+    return this.selectedImage()
+      ?? this.selectedColorVariant()?.imageUrl
+      ?? this.galleryImages()[0]
+      ?? null;
   });
 
   constructor() {
     const currentNav = this.router.getCurrentNavigation();
-    const productFromState = currentNav?.extras.state as Product;
+    const navigationState = currentNav?.extras.state;
+    const productFromState = navigationState?.['product'] as Product | undefined;
 
     if (productFromState) {
-      this.product.set(productFromState);
-      this.isLoadingProduct.set(false);
-      this.updateProductSeo(productFromState);
+      this.setProduct(productFromState);
     }
   }
 
@@ -102,9 +116,7 @@ export class ProductDetails implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data: Product): void => {
-          this.product.set(data);
-          this.isLoadingProduct.set(false);
-          this.updateProductSeo(data);
+          this.setProduct(data);
         },
         error: (err): void => {
           console.error('პროდუქტი ვერ მოიძებნა', err);
@@ -113,15 +125,31 @@ export class ProductDetails implements OnInit {
       });
   }
 
+  private setProduct(product: Product): void {
+    if (!product.active && !this.authService.isAdmin()) {
+      this.product.set(null);
+      this.isLoadingProduct.set(false);
+      void this.router.navigate(['/']);
+      return;
+    }
+
+    this.product.set(product);
+    this.selectedImage.set(product.coverImage || product.carouselImages[0] || null);
+    this.selectedColorVariant.set(null);
+    this.selectedProductType.set(product.productTypes[0] ?? null);
+    this.isLoadingProduct.set(false);
+    this.updateProductSeo(product);
+  }
+
   private updateProductSeo(product: Product): void {
-    const description = product.description.trim();
+    const description = product.description?.trim() ?? '';
     this.seoService.update(
       {
         title: `${product.productName} | 3DSTUDIO`,
         description: description
           ? `${description.slice(0, 155)}${description.length > 155 ? '…' : ''}`
           : `იხილეთ ${product.productName} 3D Studio-ს ონლაინ მაღაზიაში.`,
-        image: product.coverImage,
+        image: product.coverImage ?? undefined,
       },
       `/product/${product.id}`,
     );
@@ -138,7 +166,19 @@ export class ProductDetails implements OnInit {
   }
 
   public updateCoverImage(imgUrl: string): void {
-    this.product.update((p) => (p ? { ...p, coverImage: imgUrl } : null));
+    this.selectedImage.set(imgUrl);
+  }
+
+  public selectColorVariant(variant: ColorVariant): void {
+    this.selectedColorVariant.set(variant);
+    const product = this.product();
+    this.selectedImage.set(
+      variant.imageUrl || product?.coverImage || this.galleryImages()[0] || null,
+    );
+  }
+
+  public selectProductType(type: ProductType): void {
+    this.selectedProductType.set(type);
   }
 
   public openImageModal(imageUrl: string | null): void {
@@ -233,6 +273,10 @@ export class ProductDetails implements OnInit {
     const message = [
       'გამარჯობა! მსურს სწრაფი შეკვეთა:',
       `პროდუქტი: ${currentProduct.productName}`,
+      ...(this.selectedColorVariant() ? [`ფერი: ${this.selectedColorVariant()!.colorName}`] : []),
+      ...(this.selectedProductType()
+        ? [`ტიპი: ${this.productTypeLabels[this.selectedProductType()!]}`]
+        : []),
       `ფასი: ${this.currencyService.formatPrice(currentProduct.price)}`,
       `ბმული: ${window.location.origin}/product/${currentProduct.id}`,
     ].join('\n');

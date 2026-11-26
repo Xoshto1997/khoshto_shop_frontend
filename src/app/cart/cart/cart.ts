@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,6 +11,7 @@ import { OrderService } from '../../core/services/order-service';
 import { DirectOrderRequest, OrderItemRequest, PaymentMethod } from '../../models/order.model';
 import { CartItem } from '../../models/cart.model'; 
 import { ToastService } from '../../core/services/toast';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 type CheckoutPaymentOption = PaymentMethod | 'MESSENGER';
 
@@ -20,6 +21,7 @@ type CheckoutPaymentOption = PaymentMethod | 'MESSENGER';
   templateUrl: './cart.html'
 })
 export class Cart implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   public readonly cartService = inject(CartService);
   public readonly currencyService = inject(CurrencyService);
   private readonly orderService = inject(OrderService);
@@ -40,7 +42,6 @@ export class Cart implements OnInit {
   });
 
   ngOnInit(): void {
-    this.cartService.loadCart();
     const email = this.authService.currentUserEmail();
     if (email) {
       this.checkoutForm.controls.userEmail.setValue(email);
@@ -48,14 +49,14 @@ export class Cart implements OnInit {
   }
 
   public increaseQuantity(productId: number, currentQty: number): void {
-  this.cartService.updateQuantity(productId, currentQty + 1).subscribe({
+  this.cartService.updateQuantity(productId, currentQty + 1).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
     error: (err) => console.error('რაოდენობის გაზრდა ჩავარდა:', err)
   });
 }
 
   public decreaseQuantity(productId: number, currentQty: number): void {
     if (currentQty > 1) {
-      this.cartService.updateQuantity(productId, currentQty - 1).subscribe({
+      this.cartService.updateQuantity(productId, currentQty - 1).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
     error: (err) => console.error('რაოდენობის შემცირება ჩავარდა:', err)
     });
     } else {
@@ -64,7 +65,7 @@ export class Cart implements OnInit {
   }
 
   public removeItem(productId: number): void {
-  this.cartService.removeFromCart(productId).subscribe({
+  this.cartService.removeFromCart(productId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
     error: (err) => console.error('წაშლა ჩავარდა:', err)
   });
 }

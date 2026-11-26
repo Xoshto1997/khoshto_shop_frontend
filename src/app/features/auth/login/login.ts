@@ -1,9 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth';
-import { CartService } from '../../../core/services/cart-service';
 import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-login',
@@ -12,8 +12,8 @@ import { CommonModule } from '@angular/common';
 })
 export class LoginComponent {
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
-  private readonly cartService = inject(CartService);
   private readonly router = inject(Router);
 
   public readonly errorMessage = signal<string | null>(null);
@@ -44,7 +44,7 @@ export class LoginComponent {
     this.fieldErrors.set({});
     this.isLoading.set(true);
 
-    this.authService.login(this.loginForm.value).subscribe({
+    this.authService.login(this.loginForm.value).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res: any): void => { // 💡 dynamically ვამოწმებთ ველებს
         this.isLoading.set(false);
         
@@ -77,7 +77,6 @@ export class LoginComponent {
           this.secretKey.set(rawSecret || null);
 
         } else {
-          this.cartService.loadCart();
           this.router.navigate(['/']);
         }
       },
@@ -107,10 +106,9 @@ export class LoginComponent {
       this.authService.verify2fa({
         email: this.pendingEmail(),
         code: this.mfaForm.value.code
-      }).subscribe({
+      }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (): void => {
           this.isLoading.set(false);
-          this.cartService.loadCart();
           this.router.navigate(['/']);
         },
         error: (err): void => {

@@ -1,8 +1,8 @@
-import { Component, inject, input, DestroyRef } from '@angular/core';
+import { Component, computed, inject, input, DestroyRef } from '@angular/core';
 import {ProductService } from '../../../core/services/product';
 
 import { RouterLink } from '@angular/router';
-import { Product } from '../../../models/product.model';
+import { Product, PRODUCT_TYPE_LABELS } from '../../../models/product.model';
 import { CurrencyService } from '../../../core/services/currency-service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CartService } from '../../../core/services/cart-service';
@@ -17,6 +17,11 @@ import { ToastService } from '../../../core/services/toast';
 })
 export class ProductCard {
   public readonly product = input.required<Product>();
+  public readonly previewProductTypes = computed(() => this.product().productTypes.slice(0, 2));
+  public readonly additionalProductTypeCount = computed(() => Math.max(0, this.product().productTypes.length - 2));
+  public readonly previewColorVariants = computed(() => this.product().colorVariants.slice(0, 5));
+  public readonly additionalColorVariantCount = computed(() => Math.max(0, this.product().colorVariants.length - 5));
+  public readonly productTypeLabels = PRODUCT_TYPE_LABELS;
   public readonly productService = inject(ProductService);
   public readonly currencyService = inject(CurrencyService);
   public readonly authService = inject(AuthService);

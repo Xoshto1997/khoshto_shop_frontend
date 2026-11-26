@@ -1,14 +1,8 @@
 <div 
-  [routerLink]="['/product', product().id]" 
-  [state]="{ 
-    id: product().id, 
-    productName: product().productName, 
-    coverImage: product().coverImage, 
-    carouselImages: product().carouselImages,
-    price: product().price, 
-    description: product().description 
-  }" 
-  class="bg-zinc-900/80 backdrop-blur-md rounded-[28px] shadow-xl hover:shadow-2xl hover:shadow-amber-950/40 border border-amber-900/50 hover:border-amber-600/50 p-5 transition-all duration-300 flex flex-col justify-between group cursor-pointer hover:-translate-y-1.5 text-zinc-100">
+  [routerLink]="product().active || authService.isAdmin() ? ['/product', product().id] : null"
+  [state]="{ product: product() }"
+  class="bg-zinc-900/80 backdrop-blur-md rounded-[28px] shadow-xl hover:shadow-2xl hover:shadow-amber-950/40 border border-amber-900/50 hover:border-amber-600/50 p-5 transition-all duration-300 flex flex-col justify-between group text-zinc-100"
+  [class.cursor-pointer]="product().active || authService.isAdmin()">
   
   <div>
     <div class="bg-zinc-950 h-52 w-full rounded-2xl flex items-center justify-center mb-5 relative overflow-hidden border border-zinc-800 shadow-inner group-hover:border-amber-600/40 transition-colors duration-300">
@@ -23,14 +17,53 @@
         </svg>
       }
       
-      <span class="absolute top-3 right-3 bg-gradient-to-r from-amber-600 via-amber-700 to-amber-800 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg shadow-md border border-amber-500/40">
-        New
-      </span>
+      @if (authService.isAdmin()) {
+        <span
+          class="absolute top-3 right-3 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg shadow-md border"
+          [class]="product().active
+            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
+            : 'bg-rose-500/15 text-rose-300 border-rose-400/40'">
+          {{ product().active ? 'Active' : 'Inactive' }}
+        </span>
+      } @else {
+        <span class="absolute top-3 right-3 bg-gradient-to-r from-amber-600 via-amber-700 to-amber-800 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg shadow-md border border-amber-500/40">
+          New
+        </span>
+      }
     </div>
     
     <h3 class="text-base font-bold text-white mb-2 group-hover:text-amber-400 transition-colors duration-200 line-clamp-1 px-0.5">
       {{ product().productName }}
     </h3>
+
+    @if (product().productTypes.length) {
+      <div class="flex flex-wrap gap-1.5 mb-2">
+        @for (type of previewProductTypes(); track type) {
+          <span class="rounded-md border border-amber-800/50 bg-amber-950/40 px-2 py-1 text-[9px] font-bold text-amber-200">
+            {{ productTypeLabels[type] }}
+          </span>
+        }
+        @if (additionalProductTypeCount() > 0) {
+          <span class="text-[9px] text-zinc-400">+{{ additionalProductTypeCount() }}</span>
+        }
+      </div>
+    }
+
+    @if (product().colorVariants.length) {
+      <div class="flex items-center gap-1.5 mb-2" aria-label="ხელმისაწვდომი ფერები">
+        @for (variant of previewColorVariants(); track variant.colorName) {
+          <span
+            [style.backgroundColor]="variant.hexCode"
+            [attr.aria-label]="variant.colorName"
+            [title]="variant.colorName"
+            class="h-3.5 w-3.5 rounded-full border border-white/40">
+          </span>
+        }
+        @if (additionalColorVariantCount() > 0) {
+          <span class="text-[9px] text-zinc-400">+{{ additionalColorVariantCount() }}</span>
+        }
+      </div>
+    }
 
     <div class="flex items-baseline gap-1.5 mb-2 px-0.5">
       <span class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">ფასი:</span>
@@ -40,27 +73,30 @@
     </div>
     
     <p class="text-zinc-400 text-xs leading-relaxed line-clamp-2 mb-5 px-0.5 min-h-[2rem]">
-      {{ product().description }}
+      {{ product().description || '' }}
     </p>
   </div>
   
   <div class="flex flex-col gap-2 mt-auto pt-3 border-t border-zinc-800/80 w-full">
+  @if (product().active) {
     <button 
-    (click)="addToCart()"
-    class="w-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all duration-200 active:scale-[0.98] shadow-md shadow-amber-950/20 flex items-center justify-center gap-2 border border-amber-500/30 cursor-pointer">
-    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-    </svg>
-    <span>კალათაში დამატება</span>
-  </button>
+      (click)="$event.stopPropagation(); addToCart()"
+      class="w-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all duration-200 active:scale-[0.98] shadow-md shadow-amber-950/20 flex items-center justify-center gap-2 border border-amber-500/30 cursor-pointer">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+      </svg>
+      <span>კალათაში დამატება</span>
+    </button>
 
-  <!-- 👁️️ მეორადი მოქმედება: დეტალები -->
-  <button
-    (click)="$event.stopPropagation()"
-    [routerLink]="['/product', product().id]"
-    class="w-full py-2 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium rounded-xl transition-all duration-200 active:scale-[0.98] flex items-center justify-center border border-zinc-800/80 cursor-pointer">
-    დეტალების ნახვა
-  </button>
+    <button
+      (click)="$event.stopPropagation()"
+      [routerLink]="['/product', product().id]"
+      class="w-full py-2 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium rounded-xl transition-all duration-200 active:scale-[0.98] flex items-center justify-center border border-zinc-800/80 cursor-pointer">
+      დეტალების ნახვა
+    </button>
+  } @else if (authService.isAdmin()) {
+    <p class="text-center text-xs text-rose-300">Inactive — edit to reactivate</p>
+  }
 
   <!-- 🛠️ ადმინ პანელი (მხოლოდ ადმინისთვის) -->
   @if (authService.isAdmin()) {

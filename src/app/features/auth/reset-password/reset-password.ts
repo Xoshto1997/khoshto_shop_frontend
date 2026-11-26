@@ -1,8 +1,10 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { timer } from 'rxjs';
 
 @Component({
   selector: 'app-reset-password',
@@ -11,6 +13,7 @@ import { CommonModule } from '@angular/common';
 })
 export class ResetPassword implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -50,11 +53,13 @@ export class ResetPassword implements OnInit {
 
     const newPassword = this.resetForm.value.password as string;
 
-    this.authService.resetPassword(this.token, newPassword).subscribe({
+    this.authService.resetPassword(this.token, newPassword).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.successMessage.set('პაროლი წარმატებით შეიცვალა! გადაყავხართ ავტორიზაციაზე...');
         this.isLoading.set(false);
-        setTimeout(() => this.router.navigate(['/login']), 3000); 
+        timer(3000)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe(() => this.router.navigate(['/login']));
       },
       error: (err) => {
         this.isLoading.set(false);
