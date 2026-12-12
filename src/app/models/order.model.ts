@@ -16,8 +16,8 @@ export type PaymentMethod = 'BANK_TRANSFER' | 'CASH_ON_DELIVERY';
 export type PaymentStatus = 'PENDING' | 'PAID';
 
 export interface OrderItemRequest {
-  productId?: number;
-  productName?: string;
+  productId: number | null;
+  productName: string;
   quantity: number;
   price: number;
 }
@@ -58,7 +58,10 @@ export interface DirectOrderRequest {
   phoneNumber: string;
   city: string;
   address: string;
-  notes: string;
+  notes?: string;
+  companyName?: string | null;
+  taxId?: string | null;
+  companyAddress?: string | null;
   paymentMethod: PaymentMethod;
   items: OrderItemRequest[];
 }

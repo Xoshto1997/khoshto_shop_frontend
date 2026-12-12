@@ -1,8 +1,9 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, isDevMode, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import { CartService } from '../../core/services/cart-service';
 import { CurrencyService } from '../../core/services/currency-service';
@@ -71,14 +72,24 @@ export class Cart implements OnInit {
 }
 
   public async onCheckout(): Promise<void> {
-    const email = this.authService.currentUserEmail() as string | null;
+    const email = this.authService.currentUserEmail();
+    const formValue = this.checkoutForm.getRawValue();
+    const hasRequiredCustomerDetails = [
+      formValue.customerName,
+      formValue.phoneNumber,
+      formValue.city,
+      formValue.address
+    ].every((value) => value.trim().length > 0);
+    const hasSelectedPaymentMethod = ['BANK_TRANSFER', 'CASH_ON_DELIVERY', 'MESSENGER']
+      .includes(formValue.paymentMethod);
 
-    if (this.checkoutForm.invalid) {
+    if (this.checkoutForm.invalid || !hasRequiredCustomerDetails || !hasSelectedPaymentMethod) {
       this.checkoutForm.markAllAsTouched();
+      if (!hasRequiredCustomerDetails || !hasSelectedPaymentMethod) {
+        this.toastService.show('გთხოვთ შეავსოთ ყველა სავალდებულო ველი.', 'info');
+      }
       return;
     }
-
-    const formValue = this.checkoutForm.getRawValue();
 
     if (formValue.paymentMethod === 'MESSENGER') {
       window.open('https://m.me/61587657993668', '_blank', 'noopener,noreferrer');
@@ -97,20 +108,45 @@ export class Cart implements OnInit {
       return;
     }
 
-    const validItems = currentCart.items.filter((item: CartItem) => item.product.id !== undefined);
+    const orderItems: OrderItemRequest[] = currentCart.items.map((item: CartItem) => {
+      const productId = item.product?.id;
+      return {
+        productId: typeof productId === 'number' && Number.isSafeInteger(productId) && productId > 0
+          ? productId
+          : null,
+        productName: typeof item.product?.productName === 'string' ? item.product.productName : '',
+        quantity: item.quantity,
+        price: item.product?.price ?? Number.NaN
+      };
+    });
 
-    const orderItems: OrderItemRequest[] = validItems.map((item: CartItem) => ({
-      productId: item.product.id!,
-      productName: item.product.productName,
-      quantity: item.quantity,
-      price: item.product.price
-    }));
+    const hasValidItems = orderItems.length > 0 && orderItems.every((item) =>
+      typeof item.productName === 'string' &&
+      item.productName.trim().length > 0 &&
+      Number.isInteger(item.quantity) &&
+      item.quantity >= 1 &&
+      Number.isFinite(item.price) &&
+      item.price > 0
+    );
+
+    if (!hasValidItems) {
+      this.toastService.show('გთხოვთ შეამოწმოთ კალათის პროდუქტები.', 'danger');
+      return;
+    }
 
     const paymentMethod: PaymentMethod = formValue.paymentMethod === 'CASH_ON_DELIVERY'
       ? 'CASH_ON_DELIVERY'
       : 'BANK_TRANSFER';
     const checkoutData: DirectOrderRequest = {
-      ...formValue,
+      userEmail: email,
+      customerName: formValue.customerName,
+      phoneNumber: formValue.phoneNumber,
+      city: formValue.city,
+      address: formValue.address,
+      notes: formValue.notes,
+      companyName: null,
+      taxId: null,
+      companyAddress: null,
       paymentMethod,
       items: orderItems
     };
@@ -123,6 +159,7 @@ export class Cart implements OnInit {
       );
 
       this.cartService.clearCart();
+      this.toastService.show('Order placed successfully', 'success');
 
       this.router.navigate(['/order-success'], { 
         queryParams: { 
@@ -132,10 +169,36 @@ export class Cart implements OnInit {
       });
 
     } catch (error) {
-      console.error('შეკვეთის შექმნა ჩავარდა:', error);
-      this.toastService.show('სისტემური შეცდომა, გთხოვთ სცადოთ მოგვიანებით.', 'danger');
+      if (isDevMode()) {
+        console.error('Order creation failed. Failed request payload:', checkoutData, error);
+      }
+      this.toastService.show(this.getOrderErrorMessage(error), 'danger');
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  private getOrderErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const body: unknown = error.error;
+      if (typeof body === 'string' && body.trim()) {
+        return body;
+      }
+
+      if (typeof body === 'object' && body !== null) {
+        for (const key of ['message', 'error', 'detail']) {
+          const value = (body as Record<string, unknown>)[key];
+          if (typeof value === 'string' && value.trim()) {
+            return value;
+          }
+        }
+      }
+
+      if (error.message) {
+        return error.message;
+      }
+    }
+
+    return 'შეკვეთის შექმნა ვერ მოხერხდა. გთხოვთ სცადოთ თავიდან.';
   }
 }
