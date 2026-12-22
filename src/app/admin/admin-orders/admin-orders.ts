@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { OrderService } from '../../core/services/order-service';
-import { AdminOrderResponse, ManualOrderData, Order, OrderStatus } from '../../models/order.model';
+import { AdminOrderResponse, ManualOrderData, Order, OrderItem, OrderStatus } from '../../models/order.model';
 import { CurrencyService } from '../../core/services/currency-service';
 import { ToastService } from '../../core/services/toast';
 
@@ -77,7 +77,7 @@ export class AdminOrders implements OnInit {
         order.address?.toLowerCase().includes(query) ||
         order.companyName?.toLowerCase().includes(query) ||
         order.taxId?.toLowerCase().includes(query) ||
-        order.orderItems?.some((item) => {
+        (order.orderItems ?? order.items)?.some((item) => {
           const name = item.name || item.productName || item.product?.productName || '';
           return name.toLowerCase().includes(query);
         });
@@ -172,6 +172,47 @@ export class AdminOrders implements OnInit {
     return 'საბანკო გადარიცხვა (ნაგულისხმევი)';
   }
 
+  public getItemColorName(item: OrderItem): string | null {
+    return item.selectedColorName
+      || item.selectedColor?.name
+      || item.selectedColor?.colorName
+      || item.colorName
+      || item.product?.colorName
+      || (item.product?.colorVariants?.length === 1
+        ? item.product?.colorVariants?.[0]?.colorName
+        : null)
+      || null;
+  }
+
+  public getItemImage(item: OrderItem): string | null {
+    const colorName = this.getItemColorName(item);
+    const selectedVariantImage = item.product?.colorVariants?.find(
+      (variant) => variant.colorName === colorName,
+    )?.imageUrl;
+
+    return item.selectedColorImageUrl
+      ?? item.selectedColor?.imageUrl
+      ?? selectedVariantImage
+      ?? item.imageUrl
+      ?? item.coverImage
+      ?? item.product?.coverImage
+      ?? item.product?.carouselImages?.[0]
+      ?? item.product?.colorVariants?.[0]?.imageUrl
+      ?? null;
+  }
+
+  public getItemColorHexCode(item: OrderItem): string | null {
+    return item.selectedColorHexCode
+      || item.selectedColor?.hexCode
+      || item.hexCode
+      || item.colorHexCode
+      || item.product?.colorHexCode
+      || (item.product?.colorVariants?.length === 1
+        ? item.product?.colorVariants?.[0]?.hexCode
+        : null)
+      || null;
+  }
+
   private escapeHtml(value: string | number | null | undefined): string {
     return String(value ?? '').replace(/[&<>"']/g, (character) => {
       const escapedCharacters: Record<string, string> = {
@@ -204,17 +245,28 @@ export class AdminOrders implements OnInit {
       return;
     }
 
-    const itemsHtml = order.orderItems
-      ? order.orderItems
+    const orderItems = order.orderItems ?? order.items;
+    const itemsHtml = orderItems
+      ? orderItems
           .map((item) => {
             const productName = this.escapeHtml(item.productName || item.product?.productName || item.name || '3D პროდუქტი');
             const price = item.price ?? item.product?.price ?? 0;
             const quantity = item.quantity || 1;
             const totalItemPrice = quantity * price;
+            const colorName = this.getItemColorName(item);
+            const colorHexCode = this.getItemColorHexCode(item);
+            const colorInfo = colorName
+              ? `${
+                  colorHexCode && /^#[0-9A-Fa-f]{6}$/.test(colorHexCode)
+                    ? `<span class="color-swatch" style="background-color: ${this.escapeHtml(colorHexCode)};"></span> `
+                    : ''
+                }<span>${this.escapeHtml(colorName)}</span>`
+              : '—';
 
             return `
             <tr>
               <td style="padding: 10px; border-bottom: 1px solid #eee;">${productName}</td>
+              <td style="padding: 10px; border-bottom: 1px solid #eee;">${colorInfo}</td>
               <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${quantity}</td>
               <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">${price} ₾</td>
               <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">${totalItemPrice} ₾</td>
@@ -256,6 +308,7 @@ export class AdminOrders implements OnInit {
           .payment-instructions h3 { margin-top: 0; }
           table { width: 100%; border-collapse: collapse; margin-top: 20px; }
           th { background: #f8f9fa; padding: 10px; text-align: left; font-size: 12px; border-bottom: 2px solid #ddd; }
+          .color-swatch { display: inline-block; width: 12px; height: 12px; margin-left: 4px; border: 1px solid #999; border-radius: 50%; vertical-align: middle; }
           .total { margin-top: 30px; text-align: right; font-size: 18px; font-weight: bold; }
         </style>
       </head>
@@ -286,6 +339,7 @@ export class AdminOrders implements OnInit {
           <thead>
             <tr>
               <th>პროდუქტი</th>
+              <th>ფერი</th>
               <th style="text-align: center;">რაოდენობა</th>
               <th style="text-align: right;">ერთ. ფასი</th>
               <th style="text-align: right;">სულ</th>

@@ -1,14 +1,25 @@
 
+import type { SelectedColor } from './cart.model';
+import type { Product } from './product.model';
+
 export interface OrderItem {
   id?: number;
   name?: string; 
   productName?: string;
   quantity: number;
   price: number;
-  product?: {
-    id: number;
-    productName: string;
-    price: number;
+  selectedColor?: SelectedColor | null;
+  selectedColorName?: string | null;
+  selectedColorHexCode?: string | null;
+  selectedColorImageUrl?: string | null;
+  colorName?: string | null;
+  hexCode?: string | null;
+  colorHexCode?: string | null;
+  imageUrl?: string | null;
+  coverImage?: string | null;
+  product?: Partial<Product> & {
+    colorName?: string | null;
+    colorHexCode?: string | null;
   };
 }
 export type OrderStatus = 'PENDING' | 'PAID' | 'SHIPPED' | 'CANCELLED';
@@ -20,6 +31,11 @@ export interface OrderItemRequest {
   productName: string;
   quantity: number;
   price: number;
+  selectedColorName?: string | null;
+  selectedColorHexCode?: string | null;
+  selectedColorImageUrl?: string | null;
+  colorName?: string | null;
+  hexCode?: string | null;
 }
 
 export interface Order {
@@ -40,6 +56,7 @@ export interface Order {
   createdAt: string;
   stripeSessionId?: string;
   orderItems?: OrderItem[];
+  items?: OrderItem[];
 }
 
 export interface AdminOrderResponse extends Omit<Order, 'customerName' | 'phoneNumber' | 'city' | 'address' | 'notes' | 'paymentMethod' | 'paymentStatus'> {

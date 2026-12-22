@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, isDevMode, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, isDevMode, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,7 +10,7 @@ import { CurrencyService } from '../../core/services/currency-service';
 import { AuthService } from '../../core/services/auth';
 import { OrderService } from '../../core/services/order-service';
 import { DirectOrderRequest, OrderItemRequest, PaymentMethod } from '../../models/order.model';
-import { CartItem } from '../../models/cart.model'; 
+import { CartItem } from '../../models/cart.model';
 import { ToastService } from '../../core/services/toast';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -32,6 +32,9 @@ export class Cart implements OnInit {
   private readonly toastService = inject(ToastService);
 
   public isLoading = signal<boolean>(false);
+
+  public readonly isLoggedIn = computed(() => Boolean(this.authService.currentUserEmail()?.trim()));
+
   public readonly checkoutForm = this.formBuilder.nonNullable.group({
     customerName: ['', Validators.required],
     phoneNumber: ['', [Validators.required, Validators.pattern(/^\+?[0-9][0-9\s()-]{6,18}[0-9]$/)]],
@@ -39,65 +42,132 @@ export class Cart implements OnInit {
     address: ['', Validators.required],
     notes: [''],
     paymentMethod: this.formBuilder.nonNullable.control<CheckoutPaymentOption>('BANK_TRANSFER', Validators.required),
-    userEmail: [this.authService.currentUserEmail() ?? '', [Validators.required, Validators.email]],
+    userEmail: [this.authService.currentUserEmail() ?? '', [Validators.email]],
   });
 
   ngOnInit(): void {
-    const email = this.authService.currentUserEmail();
+    const email = this.authService.currentUserEmail()?.trim();
     if (email) {
       this.checkoutForm.controls.userEmail.setValue(email);
+    } else {
+      this.checkoutForm.controls.paymentMethod.setValue('BANK_TRANSFER');
     }
   }
 
   public increaseQuantity(productId: number, currentQty: number): void {
-  this.cartService.updateQuantity(productId, currentQty + 1).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-    error: (err) => console.error('რაოდენობის გაზრდა ჩავარდა:', err)
-  });
-}
+    this.cartService.updateQuantity(productId, currentQty + 1)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: (err) => console.error('რაოდენობის გაზრდა ჩავარდა:', err)
+      });
+  }
 
   public decreaseQuantity(productId: number, currentQty: number): void {
     if (currentQty > 1) {
-      this.cartService.updateQuantity(productId, currentQty - 1).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-    error: (err) => console.error('რაოდენობის შემცირება ჩავარდა:', err)
-    });
+      this.cartService.updateQuantity(productId, currentQty - 1)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          error: (err) => console.error('რაოდენობის შემცირება ჩავარდა:', err)
+        });
     } else {
       this.removeItem(productId);
     }
   }
 
   public removeItem(productId: number): void {
-  this.cartService.removeFromCart(productId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-    error: (err) => console.error('წაშლა ჩავარდა:', err)
-  });
-}
+    this.cartService.removeFromCart(productId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: (err) => console.error('წაშლა ჩავარდა:', err)
+      });
+  }
+
+  public getItemProductId(item: CartItem): number | undefined {
+    return item.product?.id ?? item.productId;
+  }
+
+  public getItemProductName(item: CartItem): string {
+    return item.product?.productName ?? item.productName ?? '3D ნივთი';
+  }
+
+  public getItemPrice(item: CartItem): number {
+    return item.product?.price ?? item.price ?? 0;
+  }
+
+  public getItemImage(item: CartItem): string | null {
+    const selectedColorName = this.getItemColorName(item);
+    const selectedVariantImage = item.product?.colorVariants?.find(
+      (variant) => variant.colorName === selectedColorName,
+    )?.imageUrl;
+
+    return item.selectedColorImageUrl
+      ?? item.selectedColor?.imageUrl
+      ?? selectedVariantImage
+      ?? item.imageUrl
+      ?? item.coverImage
+      ?? item.product?.coverImage
+      ?? item.product?.carouselImages?.[0]
+      ?? item.product?.colorVariants?.[0]?.imageUrl
+      ?? null;
+  }
+
+  public getItemColorName(item: CartItem): string | null {
+    return item.selectedColorName
+      ?? item.selectedColor?.name
+      ?? item.selectedColor?.colorName
+      ?? item.colorName
+      ?? (item.product?.colorVariants?.length === 1
+        ? item.product.colorVariants[0].colorName
+        : null)
+      ?? null;
+  }
+
+  public getItemColorHexCode(item: CartItem): string | null {
+    return item.selectedColor?.hexCode
+      ?? item.selectedColorHexCode
+      ?? item.hexCode
+      ?? item.colorHexCode
+      ?? (item.product?.colorVariants?.length === 1
+        ? item.product.colorVariants[0].hexCode
+        : null)
+      ?? null;
+  }
+
+  public getItemSelectedColorImageUrl(item: CartItem): string | null {
+    const selectedColorName = this.getItemColorName(item);
+    return item.selectedColorImageUrl
+      ?? item.selectedColor?.imageUrl
+      ?? item.product?.colorVariants?.find((variant) => variant.colorName === selectedColorName)?.imageUrl
+      ?? null;
+  }
 
   public async onCheckout(): Promise<void> {
-    const email = this.authService.currentUserEmail();
+    const authEmail = this.authService.currentUserEmail()?.trim() ?? '';
+    const isGuestOrder = !authEmail;
     const formValue = this.checkoutForm.getRawValue();
+
+    const effectivePaymentOption: CheckoutPaymentOption = isGuestOrder
+      ? 'BANK_TRANSFER'
+      : formValue.paymentMethod;
+
     const hasRequiredCustomerDetails = [
       formValue.customerName,
       formValue.phoneNumber,
       formValue.city,
       formValue.address
     ].every((value) => value.trim().length > 0);
+
     const hasSelectedPaymentMethod = ['BANK_TRANSFER', 'CASH_ON_DELIVERY', 'MESSENGER']
-      .includes(formValue.paymentMethod);
+      .includes(effectivePaymentOption);
 
     if (this.checkoutForm.invalid || !hasRequiredCustomerDetails || !hasSelectedPaymentMethod) {
       this.checkoutForm.markAllAsTouched();
-      if (!hasRequiredCustomerDetails || !hasSelectedPaymentMethod) {
-        this.toastService.show('გთხოვთ შეავსოთ ყველა სავალდებულო ველი.', 'info');
-      }
+      this.toastService.show('გთხოვთ შეავსოთ ყველა სავალდებულო ველი (მათ შორის ტელეფონის ნომერი).', 'info');
       return;
     }
 
-    if (formValue.paymentMethod === 'MESSENGER') {
+    if (!isGuestOrder && effectivePaymentOption === 'MESSENGER') {
       window.open('https://m.me/61587657993668', '_blank', 'noopener,noreferrer');
-      return;
-    }
-    
-    if (!email) {
-      this.toastService.show('გთხოვთ გაიაროთ ავტორიზაცია ყიდვამდე!', 'danger');
       return;
     }
 
@@ -109,14 +179,20 @@ export class Cart implements OnInit {
     }
 
     const orderItems: OrderItemRequest[] = currentCart.items.map((item: CartItem) => {
-      const productId = item.product?.id;
+      const productId = this.getItemProductId(item);
+      const colorName = this.getItemColorName(item);
+      const hexCode = this.getItemColorHexCode(item);
+      const selectedColorImageUrl = this.getItemSelectedColorImageUrl(item);
       return {
         productId: typeof productId === 'number' && Number.isSafeInteger(productId) && productId > 0
           ? productId
           : null,
-        productName: typeof item.product?.productName === 'string' ? item.product.productName : '',
+        productName: this.getItemProductName(item),
         quantity: item.quantity,
-        price: item.product?.price ?? Number.NaN
+        price: this.getItemPrice(item) || Number.NaN,
+        ...(colorName ? { colorName, selectedColorName: colorName } : {}),
+        ...(hexCode ? { hexCode, selectedColorHexCode: hexCode } : {}),
+        ...(selectedColorImageUrl ? { selectedColorImageUrl } : {}),
       };
     });
 
@@ -134,16 +210,19 @@ export class Cart implements OnInit {
       return;
     }
 
-    const paymentMethod: PaymentMethod = formValue.paymentMethod === 'CASH_ON_DELIVERY'
-      ? 'CASH_ON_DELIVERY'
-      : 'BANK_TRANSFER';
+    const paymentMethod: PaymentMethod = isGuestOrder
+      ? 'BANK_TRANSFER'
+      : (effectivePaymentOption === 'CASH_ON_DELIVERY' ? 'CASH_ON_DELIVERY' : 'BANK_TRANSFER');
+
+    const normalizedEmail = authEmail || formValue.userEmail?.trim() || 'guest@3dstudio.ge';
+
     const checkoutData: DirectOrderRequest = {
-      userEmail: email,
-      customerName: formValue.customerName,
-      phoneNumber: formValue.phoneNumber,
-      city: formValue.city,
-      address: formValue.address,
-      notes: formValue.notes,
+      userEmail: normalizedEmail,
+      customerName: formValue.customerName.trim(),
+      phoneNumber: formValue.phoneNumber.trim(),
+      city: formValue.city.trim(),
+      address: formValue.address.trim(),
+      notes: formValue.notes?.trim() || '',
       companyName: null,
       taxId: null,
       companyAddress: null,
@@ -159,13 +238,14 @@ export class Cart implements OnInit {
       );
 
       this.cartService.clearCart();
-      this.toastService.show('Order placed successfully', 'success');
+      this.toastService.show('შეკვეთა გაფორმდა! დანიშნულებაში მიუთითეთ Order #' + createdOrder.id, 'success');
 
-      this.router.navigate(['/order-success'], { 
-        queryParams: { 
-          orderId: createdOrder.id, 
-          method: formValue.paymentMethod
-        } 
+      this.router.navigate(['/order-success'], {
+        queryParams: {
+          orderId: createdOrder.id,
+          method: paymentMethod,
+          phone: checkoutData.phoneNumber
+        }
       });
 
     } catch (error) {

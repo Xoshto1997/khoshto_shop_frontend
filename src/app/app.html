@@ -72,35 +72,36 @@
         </div>
       }
 
-      @if (isUserLoggedIn) {
-        <a
-          routerLink="/cart"
-          class="relative p-2.5 text-zinc-400 hover:text-amber-400 bg-zinc-900 hover:bg-zinc-800/80 border border-zinc-800 rounded-xl transition-all duration-200 group"
-          title="კალათა"
+      <!-- კალათის ლოგო ხილულია როგორც სტუმრისთვის, ისე დალოგინებულისთვის -->
+      <a
+        routerLink="/cart"
+        class="relative p-2.5 text-zinc-400 hover:text-amber-400 bg-zinc-900 hover:bg-zinc-800/80 border border-zinc-800 rounded-xl transition-all duration-200 group"
+        title="კალათა"
+      >
+        <svg
+          class="w-5 h-5 transform group-hover:scale-105 transition-transform duration-200"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
         >
-          <svg
-            class="w-5 h-5 transform group-hover:scale-105 transition-transform duration-200"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            viewBox="0 0 24 24"
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"
+          />
+        </svg>
+
+        @if (cartService.cartItemsCount() > 0) {
+          <span
+            class="absolute -top-1.5 -right-1.5 bg-amber-500 text-zinc-950 text-[9px] font-black w-5 h-5 flex items-center justify-center rounded-full border-2 border-zinc-950 animate-pulse shadow-md shadow-amber-950/40"
           >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"
-            />
-          </svg>
+            {{ cartService.cartItemsCount() }}
+          </span>
+        }
+      </a>
 
-          @if (cartService.cartItemsCount() > 0) {
-            <span
-              class="absolute -top-1.5 -right-1.5 bg-amber-500 text-zinc-950 text-[9px] font-black w-5 h-5 flex items-center justify-center rounded-full border-2 border-zinc-950 animate-pulse shadow-md shadow-amber-950/40"
-            >
-              {{ cartService.cartItemsCount() }}
-            </span>
-          }
-        </a>
-
+      @if (isUserLoggedIn) {
         <a
           routerLink="/my-orders"
           class="bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-amber-400 hover:bg-zinc-800/80 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 shadow-sm"

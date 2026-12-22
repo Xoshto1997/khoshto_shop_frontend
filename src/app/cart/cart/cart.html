@@ -30,16 +30,12 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
       
       <section class="lg:col-span-2 flex flex-col gap-4" aria-label="კალათის პროდუქტები">
-        @for (item of cartService.cart()?.items; track item.id) {
+        @for (item of cartService.cart()?.items; track item.id ?? item.cartItemId ?? item.productId ?? $index) {
           <div class="flex flex-col gap-4 bg-zinc-950/80 backdrop-blur-md p-4 rounded-3xl border border-amber-900/40 shadow-xl hover:border-amber-700/60 transition-all duration-300 hover:-translate-y-0.5 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
             <div class="flex items-center gap-4 sm:gap-5 flex-1 min-w-0">
               <div class="w-24 h-24 bg-[#0a0803] rounded-2xl p-2 flex items-center justify-center overflow-hidden flex-shrink-0 border border-amber-900/60 relative group sm:w-24 sm:h-24">
-                @if (item.product.coverImage) {
-                  <img [src]="item.product.coverImage" [alt]="item.product.productName" loading="lazy" class="max-h-full max-w-full object-contain filter drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)] transition duration-300 transform group-hover:scale-110">
-                } @else if (item.product.carouselImages[0]) {
-                  <img [src]="item.product.carouselImages[0]" [alt]="item.product.productName" loading="lazy" class="max-h-full max-w-full object-contain filter drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)] transition duration-300 transform group-hover:scale-110">
-                } @else if (item.product.colorVariants[0]?.imageUrl) {
-                  <img [src]="item.product.colorVariants[0]?.imageUrl ?? ''" [alt]="item.product.productName" loading="lazy" class="max-h-full max-w-full object-contain filter drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)] transition duration-300 transform group-hover:scale-110">
+                @if (getItemImage(item); as itemImage) {
+                  <img [src]="itemImage" [alt]="getItemProductName(item)" loading="lazy" class="max-h-full max-w-full object-contain filter drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)] transition duration-300 transform group-hover:scale-110">
                 } @else {
                   <svg class="w-8 h-8 text-amber-400/40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/>
@@ -48,8 +44,16 @@
               </div>
 
               <div class="min-w-0 flex-1">
-                <h3 class="font-bold text-white text-base leading-snug mb-1.5 break-words hover:text-amber-400 transition duration-200">{{ item.product.productName }}</h3>
-                <p class="text-amber-400 font-mono font-black text-base">{{ currencyService.formatPrice(item.product.price) }}</p>
+                <h3 class="font-bold text-white text-base leading-snug mb-1.5 break-words hover:text-amber-400 transition duration-200">{{ getItemProductName(item) }}</h3>
+                <p class="text-amber-400 font-mono font-black text-base">{{ currencyService.formatPrice(getItemPrice(item)) }}</p>
+                @if (getItemColorName(item); as itemColorName) {
+                  <p class="mt-1 flex items-center gap-2 text-xs text-amber-200/70">
+                    @if (getItemColorHexCode(item); as itemColorHexCode) {
+                      <span class="h-3 w-3 rounded-full border border-white/50" [style.backgroundColor]="itemColorHexCode" aria-hidden="true"></span>
+                    }
+                    <span>ფერი: {{ itemColorName }}</span>
+                  </p>
+                }
               </div>
             </div>
 
@@ -58,7 +62,7 @@
                 <button 
                   type="button"
                   aria-label="რაოდენობის შემცირება"
-                  (click)="item.product.id && decreaseQuantity(item.product.id, item.quantity)" 
+                  (click)="getItemProductId(item) && decreaseQuantity(getItemProductId(item)!, item.quantity)" 
                   class="w-8 h-8 flex items-center justify-center text-amber-200/80 hover:bg-amber-950/60 hover:text-amber-400 rounded-xl transition-all duration-200 active:scale-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-500">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12h-15"/></svg>
                 </button>
@@ -66,7 +70,7 @@
                 <button 
                   type="button"
                   aria-label="რაოდენობის გაზრდა"
-                  (click)="item.product.id && increaseQuantity(item.product.id, item.quantity)" 
+                  (click)="getItemProductId(item) && increaseQuantity(getItemProductId(item)!, item.quantity)" 
                   class="w-8 h-8 flex items-center justify-center text-amber-200/80 hover:bg-amber-950/60 hover:text-amber-400 rounded-xl transition-all duration-200 active:scale-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-500">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                 </button>
@@ -75,7 +79,7 @@
               <button 
                 type="button"
                 aria-label="პროდუქტის წაშლა"
-                (click)="item.product.id && removeItem(item.product.id)" 
+                (click)="getItemProductId(item) && removeItem(getItemProductId(item)!)" 
                 class="text-amber-400/50 hover:text-rose-400 hover:bg-rose-500/10 rounded-2xl p-3 transition-all duration-200 active:scale-95 border border-transparent hover:border-rose-500/20 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-500">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
@@ -89,6 +93,15 @@
       <form [formGroup]="checkoutForm" (ngSubmit)="onCheckout()" class="bg-zinc-950/90 backdrop-blur-md p-6 rounded-[32px] border border-amber-900/50 shadow-2xl h-fit flex flex-col gap-4 lg:sticky lg:top-6">
         <h2 class="font-black text-white text-lg pb-1 border-b border-amber-900/50">შეკვეთის რეზიუმე</h2>
 
+        @if (!isLoggedIn()) {
+          <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 space-y-1">
+            <p class="font-extrabold text-amber-300">შეკვეთა სტუმრის სტატუსით (რეგისტრაციის გარეშე)</p>
+            <p class="text-amber-200/80 leading-relaxed">
+              ხელმისაწვდომია მხოლოდ <strong class="text-white">საბანკო გადარიცხვა</strong>. აუცილებელია <strong class="text-white">ტელეფონის ნომერი</strong>, ხოლო გადარიცხვის დანიშნულებაში მიუთითეთ <strong class="text-amber-300 font-mono">Order #ID</strong>.
+            </p>
+          </div>
+        }
+
         <div class="space-y-3">
           <h3 class="text-xs font-bold text-amber-200/80">მიმღების ინფორმაცია</h3>
           <div>
@@ -100,14 +113,16 @@
           </div>
           <div>
             <label for="phoneNumber" class="block text-xs font-semibold text-amber-200/80 mb-1">ტელეფონის ნომერი *</label>
-            <input id="phoneNumber" type="tel" formControlName="phoneNumber" autocomplete="tel" inputmode="tel" class="w-full bg-[#0a0803] border border-amber-900/60 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+            <input id="phoneNumber" type="tel" formControlName="phoneNumber" autocomplete="tel" inputmode="tel" placeholder="599 12 34 56" class="w-full bg-[#0a0803] border border-amber-900/60 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
             @if (checkoutForm.controls.phoneNumber.touched && checkoutForm.controls.phoneNumber.invalid) {
               <p class="mt-1 text-xs text-rose-400">მიუთითეთ სწორი ტელეფონის ნომერი.</p>
             }
           </div>
           <div>
-            <label for="userEmail" class="block text-xs font-semibold text-amber-200/80 mb-1">ელფოსტა *</label>
-            <input id="userEmail" type="email" formControlName="userEmail" autocomplete="email" class="w-full bg-[#0a0803] border border-amber-900/60 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+            <label for="userEmail" class="block text-xs font-semibold text-amber-200/80 mb-1">
+              ელფოსტა {{ isLoggedIn() ? '*' : '(არასავალდებულო)' }}
+            </label>
+            <input id="userEmail" type="email" formControlName="userEmail" autocomplete="email" placeholder="example@mail.com" class="w-full bg-[#0a0803] border border-amber-900/60 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
             @if (checkoutForm.controls.userEmail.touched && checkoutForm.controls.userEmail.invalid) {
               <p class="mt-1 text-xs text-rose-400">მიუთითეთ სწორი ელფოსტა.</p>
             }
@@ -161,37 +176,39 @@
                 <input type="radio" name="paymentMethod" value="BANK_TRANSFER" formControlName="paymentMethod" class="accent-amber-500" />
                 <span class="text-xs font-extrabold text-white">საბანკო გადარიცხვა</span>
               </div>
-              <span class="text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20 font-bold">ინვოისით</span>
+              <span class="text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20 font-bold">Order #ID</span>
             </label>
 
-            <label 
-              [class.border-amber-500]="checkoutForm.controls.paymentMethod.value === 'CASH_ON_DELIVERY'"
-              [class.bg-amber-500/10]="checkoutForm.controls.paymentMethod.value === 'CASH_ON_DELIVERY'"
-              class="flex items-center justify-between p-3.5 rounded-2xl border border-amber-900/60 bg-[#0a0803]/60 cursor-pointer transition-all duration-200 hover:border-amber-700/80 select-none">
-              <div class="flex items-center gap-3">
-                <input type="radio" name="paymentMethod" value="CASH_ON_DELIVERY" formControlName="paymentMethod" class="accent-amber-500" />
-                <span class="text-xs font-extrabold text-white">კურიერთან გადახდა</span>
-              </div>
-              <span class="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">ადგილზე</span>
-            </label>
+            @if (isLoggedIn()) {
+              <label 
+                [class.border-amber-500]="checkoutForm.controls.paymentMethod.value === 'CASH_ON_DELIVERY'"
+                [class.bg-amber-500/10]="checkoutForm.controls.paymentMethod.value === 'CASH_ON_DELIVERY'"
+                class="flex items-center justify-between p-3.5 rounded-2xl border border-amber-900/60 bg-[#0a0803]/60 cursor-pointer transition-all duration-200 hover:border-amber-700/80 select-none">
+                <div class="flex items-center gap-3">
+                  <input type="radio" name="paymentMethod" value="CASH_ON_DELIVERY" formControlName="paymentMethod" class="accent-amber-500" />
+                  <span class="text-xs font-extrabold text-white">კურიერთან გადახდა</span>
+                </div>
+                <span class="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">ადგილზე</span>
+              </label>
 
-            <label
-              [class.border-amber-500]="checkoutForm.controls.paymentMethod.value === 'MESSENGER'"
-              [class.bg-amber-500/10]="checkoutForm.controls.paymentMethod.value === 'MESSENGER'"
-              class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-amber-900/60 bg-[#0a0803]/60 cursor-pointer transition-all duration-200 hover:border-amber-700/80 select-none">
-              <div class="flex items-center gap-3 min-w-0">
-                <input type="radio" name="paymentMethod" value="MESSENGER" formControlName="paymentMethod" class="accent-amber-500 shrink-0" />
-                <span class="w-9 h-9 rounded-xl bg-[#0866ff]/15 text-[#68a3ff] flex items-center justify-center shrink-0" aria-hidden="true">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 2.5c-5.52 0-10 4.16-10 9.29 0 2.77 1.34 5.25 3.45 6.94v3.02l3.16-1.74c1.05.31 2.2.48 3.39.48 5.52 0 10-4.16 10-9.29S17.52 2.5 12 2.5Zm1.02 12.49-2.55-2.72-4.97 2.72 5.47-5.8 2.61 2.72 4.91-2.72-5.47 5.8Z" />
-                  </svg>
-                </span>
-                <span class="min-w-0">
-                  <span class="block mt-0.5 leading-snug text-white text-xs font-extrabold">შეუკვეთეთ პირდაპირ Messenger-ის ჩატში</span>
-                </span>
-              </div>
-              <span class="text-[10px] text-sky-300 font-bold bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20 shrink-0">CHAT</span>
-            </label>
+              <label
+                [class.border-amber-500]="checkoutForm.controls.paymentMethod.value === 'MESSENGER'"
+                [class.bg-amber-500/10]="checkoutForm.controls.paymentMethod.value === 'MESSENGER'"
+                class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-amber-900/60 bg-[#0a0803]/60 cursor-pointer transition-all duration-200 hover:border-amber-700/80 select-none">
+                <div class="flex items-center gap-3 min-w-0">
+                  <input type="radio" name="paymentMethod" value="MESSENGER" formControlName="paymentMethod" class="accent-amber-500 shrink-0" />
+                  <span class="w-9 h-9 rounded-xl bg-[#0866ff]/15 text-[#68a3ff] flex items-center justify-center shrink-0" aria-hidden="true">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 2.5c-5.52 0-10 4.16-10 9.29 0 2.77 1.34 5.25 3.45 6.94v3.02l3.16-1.74c1.05.31 2.2.48 3.39.48 5.52 0 10-4.16 10-9.29S17.52 2.5 12 2.5Zm1.02 12.49-2.55-2.72-4.97 2.72 5.47-5.8 2.61 2.72 4.91-2.72-5.47 5.8Z" />
+                    </svg>
+                  </span>
+                  <span class="min-w-0">
+                    <span class="block mt-0.5 leading-snug text-white text-xs font-extrabold">შეუკვეთეთ პირდაპირ Messenger-ის ჩატში</span>
+                  </span>
+                </div>
+                <span class="text-[10px] text-sky-300 font-bold bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20 shrink-0">CHAT</span>
+              </label>
+            }
 
           </div>
         </fieldset>
@@ -208,7 +225,7 @@
             </svg>
             <span>მუშავდება შეკვეთა...</span>
           } @else {
-            @if (checkoutForm.controls.paymentMethod.value === 'MESSENGER') {
+            @if (isLoggedIn() && checkoutForm.controls.paymentMethod.value === 'MESSENGER') {
               <span>Messenger-ში გადასვლა</span>
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12 2.5c-5.52 0-10 4.16-10 9.29 0 2.77 1.34 5.25 3.45 6.94v3.02l3.16-1.74c1.05.31 2.2.48 3.39.48 5.52 0 10-4.16 10-9.29S17.52 2.5 12 2.5Zm1.02 12.49-2.55-2.72-4.97 2.72 5.47-5.8 2.61 2.72 4.91-2.72-5.47 5.8Z" />

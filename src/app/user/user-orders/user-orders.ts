@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { OrderService } from '../../core/services/order-service';
 import { AuthService } from '../../core/services/auth';
-import { Order } from '../../models/order.model';
+import { Order, OrderItem } from '../../models/order.model';
 
 @Component({
   selector: 'app-user-orders',
@@ -54,5 +54,46 @@ export class UserOrdersComponent implements OnInit {
       default:
         return 'bg-slate-500/10 text-slate-400 border-slate-500/20';
     }
+  }
+
+  public getItemImage(item: OrderItem): string | null {
+    const colorName = this.getItemColorName(item);
+    const selectedVariantImage = item.product?.colorVariants?.find(
+      (variant) => variant.colorName === colorName,
+    )?.imageUrl;
+
+    return item.selectedColorImageUrl
+      ?? item.selectedColor?.imageUrl
+      ?? selectedVariantImage
+      ?? item.imageUrl
+      ?? item.coverImage
+      ?? item.product?.coverImage
+      ?? item.product?.carouselImages?.[0]
+      ?? item.product?.colorVariants?.[0]?.imageUrl
+      ?? null;
+  }
+
+  public getItemColorName(item: OrderItem): string | null {
+    return item.selectedColorName
+      || item.selectedColor?.name
+      || item.selectedColor?.colorName
+      || item.colorName
+      || item.product?.colorName
+      || (item.product?.colorVariants?.length === 1
+        ? item.product?.colorVariants?.[0]?.colorName
+        : null)
+      || null;
+  }
+
+  public getItemColorHexCode(item: OrderItem): string | null {
+    return item.selectedColorHexCode
+      || item.selectedColor?.hexCode
+      || item.hexCode
+      || item.colorHexCode
+      || item.product?.colorHexCode
+      || (item.product?.colorVariants?.length === 1
+        ? item.product?.colorVariants?.[0]?.hexCode
+        : null)
+      || null;
   }
 }

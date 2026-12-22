@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Cart } from './cart';
+import { CartItem } from '../../models/cart.model';
 
 describe('Cart', () => {
   let component: Cart;
@@ -18,5 +19,27 @@ describe('Cart', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('uses the selected variant fields returned by the cart API', () => {
+    const item: CartItem = {
+      quantity: 1,
+      selectedColorName: 'ფირუზისფერი',
+      selectedColorHexCode: '#10d59a',
+      selectedColorImageUrl: 'https://example.com/turquoise.png',
+      product: {
+        id: 3,
+        productName: 'დაისის მოცეკვავე გოგო',
+        price: 20,
+        active: true,
+        carouselImages: [],
+        productTypes: ['HOME'],
+        colorVariants: [],
+      },
+    };
+
+    expect(component.getItemColorName(item)).toBe('ფირუზისფერი');
+    expect(component.getItemColorHexCode(item)).toBe('#10d59a');
+    expect(component.getItemImage(item)).toBe('https://example.com/turquoise.png');
   });
 });

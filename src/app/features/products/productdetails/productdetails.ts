@@ -35,7 +35,7 @@ export class ProductDetails implements OnInit {
   private readonly toastService = inject(ToastService);
   private readonly seoService = inject(SeoService);
   public readonly currencyService = inject(CurrencyService);
-  private readonly destroyRef = inject(DestroyRef); 
+  private readonly destroyRef = inject(DestroyRef);
 
   public readonly product: WritableSignal<Product | null> = signal<Product | null>(null);
   public readonly isLoadingProduct = signal<boolean>(true);
@@ -53,10 +53,21 @@ export class ProductDetails implements OnInit {
   public hoverRating = signal<number>(0);
 
   public readonly starsArray = [1, 2, 3, 4, 5];
+
   public readonly galleryImages = computed(() => {
     const product = this.product();
     if (!product) return [];
-    return [...new Set([product.coverImage, ...product.carouselImages].filter((image): image is string => !!image))];
+    const variantUrls = (product.colorVariants ?? [])
+      .map((v) => v.imageUrl)
+      .filter((url): url is string => !!url);
+
+    return [
+      ...new Set([
+        product.coverImage,
+        ...variantUrls,
+        ...(product.carouselImages ?? []),
+      ].filter((image): image is string => !!image)),
+    ];
   });
 
   public readonly averageRating = computed(() => {
@@ -67,10 +78,11 @@ export class ProductDetails implements OnInit {
   });
 
   public readonly primaryImage = computed(() => {
-    return this.selectedImage()
-      ?? this.selectedColorVariant()?.imageUrl
-      ?? this.galleryImages()[0]
-      ?? null;
+    const activeVariant = this.selectedColorVariant();
+    if (activeVariant?.imageUrl) {
+      return activeVariant.imageUrl;
+    }
+    return this.selectedImage() ?? this.galleryImages()[0] ?? null;
   });
 
   constructor() {
@@ -134,11 +146,29 @@ export class ProductDetails implements OnInit {
     }
 
     this.product.set(product);
-    this.selectedImage.set(product.coverImage || product.carouselImages[0] || null);
     this.selectedColorVariant.set(null);
-    this.selectedProductType.set(product.productTypes[0] ?? null);
+    this.selectedImage.set(product.coverImage || product.carouselImages?.[0] || null);
+    this.selectedProductType.set(product.productTypes?.[0] ?? null);
     this.isLoadingProduct.set(false);
     this.updateProductSeo(product);
+    this.preloadVariantImages(product);
+  }
+
+  private preloadVariantImages(product: Product): void {
+    const urls = new Set<string>();
+    if (product.coverImage) urls.add(product.coverImage);
+    for (const img of product.carouselImages ?? []) {
+      if (img) urls.add(img);
+    }
+    for (const variant of product.colorVariants ?? []) {
+      if (variant.imageUrl) urls.add(variant.imageUrl);
+    }
+
+    urls.forEach((url) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+    });
   }
 
   private updateProductSeo(product: Product): void {
@@ -166,15 +196,15 @@ export class ProductDetails implements OnInit {
   }
 
   public updateCoverImage(imgUrl: string): void {
+    this.selectedColorVariant.set(null);
     this.selectedImage.set(imgUrl);
   }
 
   public selectColorVariant(variant: ColorVariant): void {
     this.selectedColorVariant.set(variant);
-    const product = this.product();
-    this.selectedImage.set(
-      variant.imageUrl || product?.coverImage || this.galleryImages()[0] || null,
-    );
+    if (variant.imageUrl) {
+      this.selectedImage.set(variant.imageUrl);
+    }
   }
 
   public selectProductType(type: ProductType): void {
@@ -238,8 +268,13 @@ export class ProductDetails implements OnInit {
     const currentProduct = this.product();
 
     if (currentProduct && currentProduct.id !== undefined) {
+      if (currentProduct.colorVariants.length && !this.selectedColorVariant()) {
+        this.toastService.show('გთხოვთ, კალათაში დამატებამდე აირჩიოთ ფერი.', 'info');
+        return;
+      }
+
       this.cartService
-        .addToCart(currentProduct.id, 1)
+        .addToCart(currentProduct.id, 1, this.selectedColorVariant() ?? undefined)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (): void => {
@@ -247,7 +282,7 @@ export class ProductDetails implements OnInit {
           },
           error: (err): void => {
             console.error('კალათაში დამატება ჩავარდა:', err);
-            this.toastService.show('გთხოვთ ჯერ გაიაროთ ავტორიზაცია!', 'danger');
+            this.toastService.show('კალათაში დამატება ვერ მოხერხდა.', 'danger');
           },
         });
     } else {

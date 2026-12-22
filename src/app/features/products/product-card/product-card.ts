@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, DestroyRef } from '@angular/core';
 import {ProductService } from '../../../core/services/product';
 
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Product, PRODUCT_TYPE_LABELS } from '../../../models/product.model';
 import { CurrencyService } from '../../../core/services/currency-service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,12 +27,19 @@ export class ProductCard {
   public readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService);
   private readonly cartService = inject(CartService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   public addToCart(): void {
     const currentProduct = this.product();
 
     if (currentProduct && currentProduct.id !== undefined) {
+      if (currentProduct.colorVariants.length) {
+        void this.router.navigate(['/product', currentProduct.id]);
+        this.toastService.show('გთხოვთ, პროდუქტის გვერდზე აირჩიოთ ფერი.', 'info');
+        return;
+      }
+
       this.cartService
         .addToCart(currentProduct.id, 1)
         .pipe(takeUntilDestroyed(this.destroyRef))

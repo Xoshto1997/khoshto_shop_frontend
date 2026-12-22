@@ -14,6 +14,7 @@ export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
 export const PRODUCT_TYPES = Object.keys(PRODUCT_TYPE_LABELS) as ProductType[];
 
 export interface ColorVariant {
+  id?: number;
   colorName: string;
   hexCode: string;
   imageUrl?: string | null;
@@ -37,6 +38,7 @@ export interface ProductUpsertRequest {
   price: number;
   description?: string | null;
   category?: string | null;
+  coverImage?: string | null;
   active?: boolean;
   productTypes: ProductType[];
   colorVariants: ColorVariant[];

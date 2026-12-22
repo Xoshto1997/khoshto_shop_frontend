@@ -65,17 +65,38 @@
             <span class="text-[10px] font-black text-zinc-500 uppercase tracking-widest block mb-3">ნივთები</span>
             <div class="bg-zinc-950/60 border border-zinc-800/60 rounded-xl p-4 space-y-3">
               @for (item of order.orderItems; track $index) {
-                <div class="flex justify-between items-center text-sm">
-                  <div class="flex items-center gap-3">
-                    <span class="w-2 h-2 rounded-full bg-amber-500 shadow-sm shadow-amber-500/50"></span>
-                    <span class="text-zinc-100 font-bold">
-                      {{ item.productName || item.product?.productName || '3D პროდუქტი' }}
+                <div class="flex justify-between items-center gap-3 text-sm">
+                  <div class="flex items-center gap-3 min-w-0">
+                    @if (getItemImage(item); as itemImage) {
+                      <img [src]="itemImage" [alt]="item.productName || item.product?.productName || '3D პროდუქტი'" loading="lazy" class="w-12 h-12 object-contain rounded-lg border border-zinc-700 bg-zinc-900 p-1 shrink-0">
+                    } @else {
+                      <span class="w-2 h-2 rounded-full bg-amber-500 shadow-sm shadow-amber-500/50 shrink-0"></span>
+                    }
+                    <span class="min-w-0">
+                      <span class="text-zinc-100 font-bold">
+                        {{ item.productName || item.product?.productName || '3D პროდუქტი' }}
+                      </span>
+                      @if (item.selectedColorName) {
+                        <span class="mt-1 flex items-center gap-1.5 text-xs text-zinc-400">
+                          @if (item.selectedColorHexCode) {
+                            <span class="w-3 h-3 rounded-full border border-white/40 shrink-0" [style.backgroundColor]="item.selectedColorHexCode" aria-hidden="true"></span>
+                          }
+                          <span>ფერი: {{ item.selectedColorName }}</span>
+                        </span>
+                      } @else if (getItemColorName(item); as itemColorName) {
+                        <span class="mt-1 flex items-center gap-1.5 text-xs text-zinc-400">
+                          @if (getItemColorHexCode(item); as itemColorHexCode) {
+                            <span class="w-3 h-3 rounded-full border border-white/40 shrink-0" [style.backgroundColor]="itemColorHexCode" aria-hidden="true"></span>
+                          }
+                          <span>ფერი: {{ itemColorName }}</span>
+                        </span>
+                      }
                     </span>
-                    <span class="text-zinc-400 text-xs font-bold bg-zinc-800/80 px-2 py-0.5 rounded-md border border-zinc-700/50">
+                    <span class="text-zinc-400 text-xs font-bold bg-zinc-800/80 px-2 py-0.5 rounded-md border border-zinc-700/50 shrink-0">
                       x{{ item.quantity }}
                     </span>
                   </div>
-                  <span class="text-zinc-200 font-extrabold tracking-tight">
+                  <span class="text-zinc-200 font-extrabold tracking-tight shrink-0">
                     {{ (item.price || 0) * (item.quantity || 1) }} ₾
                   </span>
                 </div>

@@ -176,11 +176,31 @@
                   </div>
                   
                   <div class="flex flex-wrap gap-1.5">
-                    @for (item of order.orderItems; track item.id) {
+                    @for (item of (order.orderItems ?? order.items ?? []); track item.id ?? item.product?.id ?? $index) {
                       <span class="inline-flex items-center gap-1.5 bg-[#0a0803]/80 text-amber-100 px-2.5 py-1 rounded-xl text-xs font-medium border border-amber-900/50">
+                        @if (getItemImage(item); as itemImage) {
+                          <img [src]="itemImage" [alt]="item.name || item.productName || item.product?.productName || '3D ნივთი'" loading="lazy" class="h-8 w-8 object-contain rounded-md border border-amber-900/60 bg-zinc-950 p-0.5">
+                        }
                         <span class="font-bold text-amber-400">
                           {{ item.name || item.productName || item.product?.productName || '3D ნივთი' }} 
                         </span>
+                        @if (item.selectedColorName) {
+                          <span class="inline-flex items-center gap-1.5 text-amber-200/70">
+                            <span>· ფერი:</span>
+                            @if (item.selectedColorHexCode) {
+                              <span class="h-3 w-3 rounded-full border border-white/50" [style.backgroundColor]="item.selectedColorHexCode" aria-hidden="true"></span>
+                            }
+                            <span>{{ item.selectedColorName }}</span>
+                          </span>
+                        } @else if (getItemColorName(item); as itemColorName) {
+                          <span class="inline-flex items-center gap-1.5 text-amber-200/70">
+                            <span>· ფერი:</span>
+                            @if (getItemColorHexCode(item); as itemColorHexCode) {
+                              <span class="h-3 w-3 rounded-full border border-white/50" [style.backgroundColor]="itemColorHexCode" aria-hidden="true"></span>
+                            }
+                            <span>{{ itemColorName }}</span>
+                          </span>
+                        }
                         <span class="text-amber-300/70 font-mono text-[11px]">x{{ item.quantity }}</span>
                       </span>
                     }

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { NavigationEnd, Router, RouterModule, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/services/auth';
 import { CommonModule } from '@angular/common';
@@ -16,19 +16,14 @@ import { filter } from 'rxjs';
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
-export class App {
+export class App implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly seoService = inject(SeoService);
   public authService = inject(AuthService);
-  public cartService = inject(CartService); 
+  public cartService = inject(CartService);
   public currentUser = this.authService.currentUser;
   public readonly currencyService = inject(CurrencyService);
-
-
-
-
-
 
   ngOnInit() {
     this.updateSeoForCurrentRoute();
@@ -39,10 +34,7 @@ export class App {
       )
       .subscribe(() => this.updateSeoForCurrentRoute());
 
-    if (this.authService.isLoggedIn()) {
-      this.cartService.loadCart();
-    }
-    
+    this.cartService.loadCart();
   }
 
   get isAdminUser(): boolean {
@@ -54,8 +46,8 @@ export class App {
   }
 
   public logout() {
-    this.authService.logout(); 
-    this.cartService.clearCart(); 
+    this.authService.logout();
+    this.cartService.clearCart();
   }
 
   private updateSeoForCurrentRoute(): void {
