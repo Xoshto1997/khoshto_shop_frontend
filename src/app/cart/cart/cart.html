@@ -215,7 +215,7 @@
 
         <button 
           type="submit"
-          [disabled]="isLoading() || checkoutForm.invalid"
+          [disabled]="isLoading() || checkoutForm.invalid || remainingSeconds() > 0"
           class="w-full bg-gradient-to-r from-amber-600 via-amber-700 to-amber-800 hover:brightness-110 text-white py-4 rounded-2xl font-black text-sm transition-all duration-300 shadow-lg shadow-amber-950/50 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center gap-2 mt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 border border-amber-500/40">
           
           @if (isLoading()) {
@@ -224,6 +224,8 @@
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
             <span>მუშავდება შეკვეთა...</span>
+          } @else if (remainingSeconds() > 0) {
+            <span>{{ formatCooldown(remainingSeconds()) }}</span>
           } @else {
             @if (isLoggedIn() && checkoutForm.controls.paymentMethod.value === 'MESSENGER') {
               <span>Messenger-ში გადასვლა</span>
@@ -236,6 +238,11 @@
             }
           }
         </button>
+        @if (remainingSeconds() > 0) {
+          <p class="text-center text-xs text-amber-200/80" aria-live="polite">
+            {{ cooldownMessage() }} — {{ formatCooldown(remainingSeconds()) }}
+          </p>
+        }
       </form>
 
     </div>

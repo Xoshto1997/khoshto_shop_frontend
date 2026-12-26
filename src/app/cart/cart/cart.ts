@@ -22,6 +22,8 @@
     templateUrl: './cart.html'
   })
   export class Cart implements OnInit {
+    private static readonly ORDER_COOLDOWN_SECONDS = 300;
+    private static readonly ORDER_COOLDOWN_STORAGE_PREFIX = 'checkout-order-cooldown:';
     private readonly destroyRef = inject(DestroyRef);
     public readonly cartService = inject(CartService);
     public readonly currencyService = inject(CurrencyService);
@@ -32,8 +34,11 @@
     private readonly toastService = inject(ToastService);
 
     public isLoading = signal<boolean>(false);
+    public remainingSeconds = signal<number>(0);
+    public cooldownMessage = signal<string | null>(null);
 
     public readonly isLoggedIn = computed(() => Boolean(this.authService.currentUserEmail()?.trim()));
+    private cooldownTimer: ReturnType<typeof setInterval> | undefined;
 
     public readonly checkoutForm = this.formBuilder.nonNullable.group({
       customerName: ['', Validators.required],
@@ -52,6 +57,69 @@
       } else {
         this.checkoutForm.controls.paymentMethod.setValue('BANK_TRANSFER');
       }
+
+      if (!this.authService.isAdmin()) {
+        this.refreshCooldown();
+      }
+      this.destroyRef.onDestroy(() => {
+        if (this.cooldownTimer) clearInterval(this.cooldownTimer);
+      });
+    }
+
+    public formatCooldown(seconds: number): string {
+      const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
+      const remainingSeconds = (seconds % 60).toString().padStart(2, '0');
+      return `${minutes}:${remainingSeconds}`;
+    }
+
+    private getCooldownStorageKey(): string {
+      const email = this.authService.currentUserEmail()?.trim().toLowerCase();
+      return `${Cart.ORDER_COOLDOWN_STORAGE_PREFIX}${email || 'guest'}`;
+    }
+
+    private refreshCooldown(): void {
+      const storageKey = this.getCooldownStorageKey();
+      const cooldownEnd = Number(localStorage.getItem(storageKey));
+      const secondsRemaining = Number.isFinite(cooldownEnd)
+        ? Math.ceil((cooldownEnd - Date.now()) / 1000)
+        : 0;
+
+      if (secondsRemaining <= 0) {
+        localStorage.removeItem(storageKey);
+        this.remainingSeconds.set(0);
+        this.cooldownMessage.set(null);
+        if (this.cooldownTimer) {
+          clearInterval(this.cooldownTimer);
+          this.cooldownTimer = undefined;
+        }
+        return;
+      }
+
+      this.remainingSeconds.set(secondsRemaining);
+      if (!this.cooldownMessage()) {
+        this.cooldownMessage.set('შემდეგი შეკვეთის გაგზავნა შესაძლებელია');
+      }
+      if (!this.cooldownTimer) {
+        this.cooldownTimer = setInterval(() => this.refreshCooldown(), 1000);
+      }
+    }
+
+    private startCooldown(seconds: number, message?: string): void {
+      const cooldownEnd = Date.now() + seconds * 1000;
+      if (seconds <= 0) {
+        localStorage.removeItem(this.getCooldownStorageKey());
+        this.remainingSeconds.set(0);
+        this.cooldownMessage.set(null);
+        if (this.cooldownTimer) {
+          clearInterval(this.cooldownTimer);
+          this.cooldownTimer = undefined;
+        }
+        return;
+      }
+
+      localStorage.setItem(this.getCooldownStorageKey(), String(cooldownEnd));
+      this.cooldownMessage.set(message?.trim() || 'შემდეგი შეკვეთის გაგზავნა შესაძლებელია');
+      this.refreshCooldown();
     }
 
     private buildColorVariant(item: CartItem): { colorName?: string; hexCode?: string } | undefined {
@@ -163,6 +231,10 @@
     }
 
     public async onCheckout(): Promise<void> {
+      if (this.remainingSeconds() > 0) {
+        return;
+      }
+
       const authEmail = this.authService.currentUserEmail()?.trim() ?? '';
       const isGuestOrder = !authEmail;
       const formValue = this.checkoutForm.getRawValue();
@@ -259,6 +331,9 @@
           this.orderService.createDirectOrder(checkoutData)
         );
 
+        if (!this.authService.isAdmin()) {
+          this.startCooldown(Cart.ORDER_COOLDOWN_SECONDS);
+        }
         this.cartService.clearCart();
         this.toastService.show('შეკვეთა გაფორმდა! დანიშნულებაში მიუთითეთ Order #' + createdOrder.id, 'success');
 
@@ -274,14 +349,86 @@
         if (isDevMode()) {
           console.error('Order creation failed. Failed request payload:', checkoutData, error);
         }
+        if (this.getErrorStatus(error) === 429) {
+          this.startCooldown(this.getCooldownSeconds(error), this.getBackendOrderMessage(error) ?? undefined);
+        }
         this.toastService.show(this.getOrderErrorMessage(error), 'danger');
       } finally {
         this.isLoading.set(false);
       }
     }
 
+    private getErrorStatus(error: unknown): number | undefined {
+      if (error instanceof HttpErrorResponse) return error.status;
+      const errorRecord = this.asRecord(error);
+      const response = this.asRecord(errorRecord?.['response']);
+      const status = errorRecord?.['status'] ?? response?.['status'];
+      return typeof status === 'number' ? status : undefined;
+    }
+
+    private getCooldownSeconds(error: unknown): number {
+      const errorRecord = this.asRecord(error);
+      const response = this.asRecord(errorRecord?.['response']);
+      const responseData = this.asRecord(response?.['data']);
+      const errorBody = this.asRecord(errorRecord?.['error']);
+      const retryAfterSeconds = responseData?.['retryAfterSeconds']
+        ?? errorRecord?.['retryAfterSeconds']
+        ?? errorBody?.['retryAfterSeconds'];
+
+      if (typeof retryAfterSeconds === 'number' && Number.isSafeInteger(retryAfterSeconds) && retryAfterSeconds >= 0) {
+        return retryAfterSeconds;
+      }
+      if (typeof retryAfterSeconds === 'string' && /^\d+$/.test(retryAfterSeconds.trim())) {
+        const parsedSeconds = Number(retryAfterSeconds);
+        if (Number.isSafeInteger(parsedSeconds)) return parsedSeconds;
+      }
+
+      const retryAfterHeader = error instanceof HttpErrorResponse
+        ? error.headers.get('Retry-After')
+        : this.getRetryAfterHeader(response?.['headers']);
+      if (retryAfterHeader && /^\s*\d+\s*$/.test(retryAfterHeader)) {
+        const parsedSeconds = Number(retryAfterHeader.trim());
+        if (Number.isSafeInteger(parsedSeconds)) return parsedSeconds;
+      }
+
+      return Cart.ORDER_COOLDOWN_SECONDS;
+    }
+
+    private getRetryAfterHeader(headers: unknown): string | null {
+      if (typeof headers !== 'object' || headers === null || !('get' in headers)) return null;
+      const get = headers.get;
+      if (typeof get !== 'function') return null;
+      const value = get.call(headers, 'Retry-After');
+      return typeof value === 'string' ? value : null;
+    }
+
+    private getBackendOrderMessage(error: unknown): string | null {
+      const errorRecord = this.asRecord(error);
+      const response = this.asRecord(errorRecord?.['response']);
+      const responseData = response?.['data'];
+      const errorBodyValue = errorRecord?.['error'];
+      for (const value of [responseData, errorBodyValue]) {
+        if (typeof value === 'string' && value.trim()) return value;
+        const body = this.asRecord(value);
+        if (!body) continue;
+        for (const key of ['message', 'error', 'detail']) {
+          const message = body[key];
+          if (typeof message === 'string' && message.trim()) return message;
+        }
+      }
+      return null;
+    }
+
+    private asRecord(value: unknown): Record<string, unknown> | null {
+      return typeof value === 'object' && value !== null
+        ? value as Record<string, unknown>
+        : null;
+    }
+
     private getOrderErrorMessage(error: unknown): string {
       if (error instanceof HttpErrorResponse) {
+        const backendMessage = this.getBackendOrderMessage(error);
+        if (backendMessage) return backendMessage;
         const body: unknown = error.error;
         if (typeof body === 'string' && body.trim()) {
           return body;
