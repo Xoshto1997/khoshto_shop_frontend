@@ -1,5 +1,5 @@
 import { Component, inject, signal, model, OnInit, WritableSignal, computed, DestroyRef } from '@angular/core';
-import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule, NavigationEnd } from '@angular/router';
 import { ProductService } from '../../../core/services/product';
 import { AuthService } from '../../../core/services/auth';
 import { ReviewService } from '../../../core/services/review-service';
@@ -18,7 +18,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToastService } from '../../../core/services/toast';
 import { SeoService } from '../../../core/services/seo';
 import { filter } from 'rxjs';
-import { NavigationEnd } from '@angular/router';
 
 @Component({
   selector: 'app-product-details',
@@ -268,13 +267,19 @@ export class ProductDetails implements OnInit {
     const currentProduct = this.product();
 
     if (currentProduct && currentProduct.id !== undefined) {
-      if (currentProduct.colorVariants.length && !this.selectedColorVariant()) {
+      const selectedVariant = this.selectedColorVariant();
+      if (currentProduct.colorVariants.length && !selectedVariant) {
         this.toastService.show('გთხოვთ, კალათაში დამატებამდე აირჩიოთ ფერი.', 'info');
         return;
       }
 
       this.cartService
-        .addToCart(currentProduct.id, 1, this.selectedColorVariant() ?? undefined)
+        .addToCart(currentProduct.id, 1, selectedVariant ?? undefined, {
+          productName: currentProduct.productName,
+          price: currentProduct.price,
+          coverImage: currentProduct.coverImage ?? null,
+          selectedColorImageUrl: selectedVariant?.imageUrl ?? null,
+        })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (): void => {

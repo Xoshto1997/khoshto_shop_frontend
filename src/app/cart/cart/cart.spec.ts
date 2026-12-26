@@ -42,4 +42,22 @@ describe('Cart', () => {
     expect(component.getItemColorHexCode(item)).toBe('#10d59a');
     expect(component.getItemImage(item)).toBe('https://example.com/turquoise.png');
   });
+
+  it('tracks the same product in different colors as separate cart rows', () => {
+    const turquoise: CartItem = {
+      productId: 3,
+      quantity: 1,
+      selectedColorName: 'ფირუზისფერი',
+      selectedColorHexCode: '#10d59a',
+    };
+    const black: CartItem = {
+      productId: 3,
+      quantity: 1,
+      selectedColorName: 'შავი',
+      selectedColorHexCode: '#000000',
+    };
+
+    expect(component.getItemTrackKey(turquoise, 0))
+      .not.toBe(component.getItemTrackKey(black, 1));
+  });
 });

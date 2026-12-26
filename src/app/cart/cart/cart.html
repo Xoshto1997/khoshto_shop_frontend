@@ -30,7 +30,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
       
       <section class="lg:col-span-2 flex flex-col gap-4" aria-label="კალათის პროდუქტები">
-        @for (item of cartService.cart()?.items; track item.id ?? item.cartItemId ?? item.productId ?? $index) {
+        @for (item of cartService.cart()?.items; track getItemTrackKey(item, $index)) {
           <div class="flex flex-col gap-4 bg-zinc-950/80 backdrop-blur-md p-4 rounded-3xl border border-amber-900/40 shadow-xl hover:border-amber-700/60 transition-all duration-300 hover:-translate-y-0.5 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
             <div class="flex items-center gap-4 sm:gap-5 flex-1 min-w-0">
               <div class="w-24 h-24 bg-[#0a0803] rounded-2xl p-2 flex items-center justify-center overflow-hidden flex-shrink-0 border border-amber-900/60 relative group sm:w-24 sm:h-24">
@@ -62,7 +62,7 @@
                 <button 
                   type="button"
                   aria-label="რაოდენობის შემცირება"
-                  (click)="getItemProductId(item) && decreaseQuantity(getItemProductId(item)!, item.quantity)" 
+                  (click)="decreaseQuantity(item)" 
                   class="w-8 h-8 flex items-center justify-center text-amber-200/80 hover:bg-amber-950/60 hover:text-amber-400 rounded-xl transition-all duration-200 active:scale-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-500">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12h-15"/></svg>
                 </button>
@@ -70,7 +70,7 @@
                 <button 
                   type="button"
                   aria-label="რაოდენობის გაზრდა"
-                  (click)="getItemProductId(item) && increaseQuantity(getItemProductId(item)!, item.quantity)" 
+                  (click)="increaseQuantity(item)" 
                   class="w-8 h-8 flex items-center justify-center text-amber-200/80 hover:bg-amber-950/60 hover:text-amber-400 rounded-xl transition-all duration-200 active:scale-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-500">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                 </button>
@@ -79,7 +79,7 @@
               <button 
                 type="button"
                 aria-label="პროდუქტის წაშლა"
-                (click)="getItemProductId(item) && removeItem(getItemProductId(item)!)" 
+                (click)="removeItem(item)" 
                 class="text-amber-400/50 hover:text-rose-400 hover:bg-rose-500/10 rounded-2xl p-3 transition-all duration-200 active:scale-95 border border-transparent hover:border-rose-500/20 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-500">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
